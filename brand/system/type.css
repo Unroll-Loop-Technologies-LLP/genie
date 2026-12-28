@@ -1,0 +1,20 @@
+﻿@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../fonts/jakarta.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  src: url("../fonts/devanagari.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+200C-200D;
+}
+:root {
+  --genie-font: "Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif;
+  --genie-heading: 700 2rem/1.25 var(--genie-font);
+  --genie-section: 700 1.375rem/1.4 var(--genie-font);
+  --genie-body: 500 1rem/1.6 var(--genie-font);
+  --genie-supporting: 500 .875rem/1.6 var(--genie-font);
+}

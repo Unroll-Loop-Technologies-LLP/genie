@@ -1,0 +1,29 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 160" role="img">
+<title>Blue backpack</title>
+<defs>
+ <linearGradient id="cloth" x1="0" y1="0" x2=".95" y2="1">
+ <stop stop-color="#819FFF"/><stop offset=".45" stop-color="#446CF4"/><stop offset="1" stop-color="#2041AA"/>
+ </linearGradient>
+ <linearGradient id="pocket" x1="0" y1="0" x2=".4" y2="1">
+ <stop stop-color="#6187FF"/><stop offset="1" stop-color="#335ADC"/>
+ </linearGradient>
+</defs>
+<ellipse cx="85" cy="145" rx="61" ry="6" fill="#142167" opacity=".13"/>
+<g transform="rotate(6 84 84)">
+ <g fill="none" stroke="#162658" stroke-width="9" stroke-linecap="round">
+ <path d="M70 28Q71 1 94 13Q100 17 100 27"/>
+ <path d="M58 34C17 23 24 91 40 118M119 37C152 37 154 101 126 128"/>
+ </g>
+ <path d="M32 129L34 63Q36 24 79 21Q119 18 131 57L141 125Q142 143 106 145L54 144Q30 143 32 129" fill="#182B72"/>
+ <path d="M39 126L41 63Q42 26 80 23Q123 24 126 66L130 128Q128 144 111 144H56Q39 141 39 126" fill="url(#cloth)"/>
+ <path d="M48 77C44 13 121 12 119 76" stroke="#17296C" stroke-width="3.8" fill="none"/>
+ <path d="M48 76C49 18 119 18 119 76" stroke="#89ADFF" stroke-width="1.8" fill="none"/>
+ <path d="M116 50l-4 16" stroke="#17204E" stroke-width="4" stroke-linecap="round"/>
+ <rect x="48" y="83" width="75" height="56" rx="16" fill="#172F8F"/>
+ <rect x="48" y="82" width="73" height="53" rx="15" fill="url(#pocket)"/>
+ <path d="M52 97H117" stroke="#1C3389" stroke-width="4" stroke-linecap="round"/>
+ <path d="M64 97l-2 13" stroke="#182856" stroke-width="4" stroke-linecap="round"/>
+ <rect x="75" y="53" width="19" height="19" rx="5" transform="rotate(45 84 62)" fill="#FFCC59"/>
+ <path d="M82 59v6m5-6v6" stroke="#8B480E" stroke-width="2.3" stroke-linecap="round"/>
+ <path d="M39 122Q32 125 30 115L28 87L40 88M131 88l10-2L143 111Q144 120 132 122" fill="#3051C1"/>
+</g></svg>

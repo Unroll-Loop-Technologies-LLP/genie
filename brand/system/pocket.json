@@ -1,0 +1,24 @@
+{
+  "light": {
+    "background": "#FAF9F6",
+    "surface": "#FFFFFF",
+    "text": "#1B1731",
+    "secondary": "#625F74",
+    "action": "#5037DC",
+    "onAction": "#FFFFFF",
+    "highlight": "#FFD15C",
+    "onHighlight": "#1B1731",
+    "subtle": "#EFEDFF"
+  },
+  "dark": {
+    "background": "#17142B",
+    "surface": "#25213C",
+    "text": "#FFFFFF",
+    "secondary": "#CDCBD4",
+    "action": "#C3B9FF",
+    "onAction": "#1B1731",
+    "highlight": "#FFD15C",
+    "onHighlight": "#1B1731",
+    "subtle": "#25213C"
+  }
+}

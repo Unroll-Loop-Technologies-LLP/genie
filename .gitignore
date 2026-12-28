@@ -1,0 +1,21 @@
+# Generated previews and local bundles
+/Genie-*.zip
+/Genie-mobile-preview.html
+/docs/product/genie-avatar-studio.zip
+node_modules/
+.expo/
+dist/
+dist-native/
+*.log
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.keystore
+*.jks
+*.mobileprovision
+.DS_Store
+Thumbs.db

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
+<title>Genie · Architecture and capacity</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f3;color:#153a34;font:15px/1.52 system-ui,sans-serif}
+main{width:min(1110px,93%);margin:auto;padding-bottom:36px}
+header,.line,.brand,nav,.stats{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+header{padding:20px 0 28px}
+.brand{font-weight:800;font-size:22px;letter-spacing:-1px}
+.brand b{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#006957;color:white}
+a{color:#076653}
+h1,h2,h3,p{margin:0}
+h1{font:normal clamp(32px,4vw,46px)/1.2 Georgia,serif;letter-spacing:-1px;margin:4px 0 10px}
+h2{font-size:22px;letter-spacing:-.6px}
+h3{font-size:17px;margin:6px 0}
+.eyebrow{font-weight:800;letter-spacing:1.5px;text-transform:uppercase;font-size:11px;color:#006957}
+button,input{font:inherit;color:inherit;border:1px solid #d2ded8;border-radius:10px;padding:9px 13px;background:white;min-width:0}
+button{font-size:14px;cursor:pointer;font-weight:600}
+button:hover{border-color:#006957}
+button[aria-pressed=true]{background:#006957;border-color:#006957;color:white}
+:focus-visible{outline:3px solid #c86d20;outline-offset:3px}
+nav{justify-content:flex-start;gap:7px;margin:20px 0 12px}
+.flow{background:#0f3b37;padding:22px;border-radius:20px;color:#fff}
+.flow .eyebrow{color:#afe5ce}
+#steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px;margin:17px 0}
+.step{padding:16px;background:#20514b;border-radius:13px;position:relative}
+.step p,.flow>p{font-size:14px;color:#d9ede5}
+.step:last-child{background:#d9f2dc;color:#103f37}
+.step:last-child .eyebrow,.step:last-child p{color:#245749}
+.step+.step:before{content:'→';position:absolute;top:42%;left:-23px;font-size:19px;color:#a6d8c3}
+.capacity{margin:26px 0 10px}
+.grid{display:grid;grid-template-columns:1fr 1.15fr;gap:16px;align-items:start}
+section{background:white;padding:20px;border:1px solid #d7e3da;border-radius:18px;min-width:0}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label{display:flex;flex-direction:column;justify-content:space-between;gap:4px;font-size:13px;font-weight:600}
+input{width:100%;font-size:16px}
+small,footer,.note{font-size:13px;color:#506861}
+.metric{margin-bottom:15px;font-size:14px}
+.scale{background:#edf1ec;height:8px;overflow:hidden;border-radius:6px;margin-top:6px}
+.fill{height:100%;background:#0e876c}
+.warn{background:#c27921}
+.over{background:#b4442c}
+#forecast{padding:15px;background:#fff2df;border-radius:12px;font-size:14px;color:#6d400f}
+#forecast strong{font-size:19px;display:block;margin-bottom:4px}
+#details{margin:10px 0}
+.note{margin-top:14px}
+summary{cursor:pointer;font-weight:600}
+footer{margin-top:12px}
+@media(max-width:750px){#steps,.grid{grid-template-columns:1fr}.step+.step:before{content:'↓';top:-29px;left:48%}.flow,section{padding:15px}nav{gap:6px}button{font-size:13px;padding:8px 10px}}
+@media(max-width:400px){.inputs{gap:10px}.brand{font-size:19px}header{padding:14px 0}.flow h2{font-size:19px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><b>G</b> Genie</div><div class="line"><a href="SYSTEM.md">Design notes</a><a href="../product/DAY_0.md">Launch plan</a></div></header>
+<div class="eyebrow">Proposed architecture · Interactive guide</div>
+<h1>Where does your data go?</h1>
+<p>Choose a task to follow it from the device to its final record.</p>
+<nav id="routes" aria-label="Example data flows"></nav>
+<div class="flow" aria-live="polite">
+<div class="eyebrow" id="boundary"></div>
+<h2 id="question"></h2>
+<div id="steps"></div>
+<p id="failure"></p>
+</div>
+<div class="line capacity"><h2>Will the pilot fit?</h2><button id="reset">Reset example</button></div>
+<div class="grid">
+<section>
+<div id="inputs" class="inputs"></div>
+<p class="note">Editable assumptions for one D1 database and R2 Standard storage. Only count connected users and files they choose to sync.</p>
+</section>
+<section aria-live="polite">
+<div id="metrics"></div>
+<div id="forecast"></div>
+<p class="note">Green is below 70%, amber reaches 70% and red exceeds the displayed allowance. Actual usage must be measured in staging.</p>
+</section>
+</div>
+<details id="details">
+<summary>Calculation and exclusions</summary>
+<p class="note">Records use decimal kB and MB. File storage assumes a full month at constant volume. Initial import writes equal users × items × billed rows per item. The example reserves half the daily D1 write budget for routine work and uses the other half for imports. Days are rounded up. New records, retries, index updates and actual background usage can change the result. AI use is a daily total across connected users.</p>
+<p class="note">The estimate does not model CPU, reads, request totals, file operations, other account workloads, external AI, security reviews or payment processing. See <a href="SYSTEM.md#6-free-tier-capacity-and-failure-behaviour">limits and sources</a>.</p>
+</details>
+<footer>Local simulation · Sample figures only · No requests to Genie or Cloudflare</footer>
+</main>
+<script>
+const byId=id=>document.getElementById(id)
+function add(parent,tag,content,style=''){
+  const node=document.createElement(tag)
+  node.textContent=content
+  node.className=style
+  parent.append(node)
+  return node
+}
+const paths=[
+  ['Device only','Private profile · No upload','“Where is my adapter?”',
+    ['Phone or browser','Resolve the name in English, Hindi or Hinglish using local aliases.'],
+    ['Local database','Search the private profile, then follow the item’s last confirmed location.'],
+    ['Evidence on screen','Show the blue pouch, the confirmation time and a correction option.'],
+    'If the record is missing, offer to add it. Device-only records stay on this device unless explicitly exported or transferred.'],
+  ['Household sync','Connected profile · Authorised household','“I moved the blue pouch into my backpack.”',
+    ['Local outbox','Save one pending command with the item version and a unique operation ID.'],
+    ['Genie Worker','Check membership, source, destination and revision before applying the change.'],
+    ['Cloudflare D1','Commit the pouch move and change feed together. The adapter follows its container.'],
+    'A conflicting move needs a decision. Show both destinations and keep the unsent change available.'],
+  ['Receipt import','Connected profile · Separate inbox consent','“Import my recent purchases.”',
+    ['Provider adapter','Fetch a small page of candidate messages under the authorised scope.'],
+    ['Background job','Match receipt lines, deliveries, returns and prior manual entries. Save a resumable checkpoint.'],
+    ['Review in Genie','Show proposed items and rooms. Only confirmed records update physical inventory.'],
+    'If consent is withdrawn, stop the job. Manual entries remain available. A repeated receipt must never add duplicate stock.'],
+  ['Trip planning','Connected or local · Shared inventory rules','“Add the adapter to my Goa packing list.”',
+    ['Assistant','Resolve the physical item and show its last confirmed location. Ask about ambiguous matches.'],
+    ['Trip planner','Check availability, overlapping plans and bag assignments. Preview the action.'],
+    ['Checklist','After confirmation, link the adapter to the trip. Leave its physical location unchanged.'],
+    'A packing plan cannot mark the adapter as packed. Missing or expired airline coverage requires verification.'],
+  ['External AI','Connected adult · Single-use approval','“Ask Claude for a lighter packing plan.”',
+    ['Consent screen','Preview the recipient, duration, clothing counts, optional climate and cost.'],
+    ['Provider adapter','Send the approved summary once through a separately authorised route. Exclude raw receipts and itinerary.'],
+    ['Private suggestion','Show External AI · Unverified. A draft has no permission to move items or approve travel.'],
+    'Denied or expired approval sends nothing. A connector does not automatically grant paid API access.'],
+  ['Grocery update','Day 10 · Controlled rollout','“Add my grocery receipt to the pantry.”',
+    ['Receipt review','Recognise quantities and units. Compare against existing manual batches.'],
+    ['Reconciliation','Resolve uncertain matches, partial deliveries and remaining quantities with the owner.'],
+    ['Pantry and list','Commit the confirmed restock once. Keep separate printed dates and any unfulfilled amount.'],
+    'Day 0 supports manual batches and lists. Switching off automation keeps existing stock and reminders intact.']
+]
+function show(i){
+  const row=paths[i]
+  Array.from(byId('routes').children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+  byId('boundary').textContent=row[1]
+  byId('question').textContent=row[2]
+  byId('steps').replaceChildren()
+  row.slice(3,6).forEach(([title,explanation],j)=>{
+    const card=add(byId('steps'),'div','','step')
+    add(card,'div','0'+(j+1),'eyebrow')
+    add(card,'h3',title)
+    add(card,'p',explanation)
+  })
+  byId('failure').textContent=row[6]
+}
+paths.forEach(([name],i)=>add(byId('routes'),'button',name).onclick=()=>show(i))
+show(0)
+const settings=[
+  ['users','Connected users',100],['items','Items per user',300],
+  ['kb','D1 kB per item',3],['writes','Rows written per item',10],
+  ['files','Files per user',100],['size','Average file size (kB)',250],
+  ['ai','Neurons per user per day',50],['budget','Daily import write budget',50000]
+]
+const format=n=>n.toLocaleString('en-IN',{maximumFractionDigits:2})
+const inputs=byId('inputs')
+const metrics=byId('metrics')
+function metric(title,value,limit,unit){
+  const block=add(metrics,'div','','metric')
+  const line=add(block,'div','','line')
+  add(line,'strong',title)
+  add(line,'span',format(value)+' / '+format(limit)+' '+unit)
+  const ratio=value/limit
+  const bar=add(add(block,'div','','scale'),'div','','fill'+(ratio>1?' over':ratio>=.7?' warn':''))
+  bar.style.width=Math.min(100,100*ratio)+'%'
+}
+function calculate(){
+  metrics.replaceChildren()
+  const box=byId('forecast')
+  box.replaceChildren()
+  if(settings.some(([id])=>!byId(id).validity.valid)){
+    box.textContent='Use whole numbers from 0 to 1,00,000. The import budget must be at least one row per day.'
+    return
+  }
+  const [users,items,kb,writes,files,size,ai,budget]=settings.map(([id])=>byId(id).valueAsNumber)
+  const total=users*items*writes
+  metric('D1 database',users*items*kb/1000,500,'MB')
+  metric('R2 storage',users*files*size/1000000,10,'GB-month')
+  metric('Workers AI',users*ai,10000,'neurons/day')
+  metric('All imports in one day',total,100000,'writes')
+  const days=Math.ceil(total/budget)
+  add(box,'strong',days===0?'No import writes estimated':format(days)+' day'+(days===1?'':'s')+' for the first import')
+  add(box,'p','At '+format(budget)+' import writes per day, '+format(100000-budget)+' remain for routine activity. This estimate covers write throughput only.')
+  if(users*items*kb>500000)add(box,'p','The projected records exceed one free database. More import days cannot fix this storage limit.')
+}
+for(const [id,label,initial] of settings){
+  const input=add(add(inputs,'label',label),'input','')
+  Object.assign(input,{type:'number',id,min:id==='budget'?1:0,step:1,max:100000,value:initial,required:true})
+  input.oninput=calculate
+}
+byId('reset').onclick=()=>{settings.forEach(([id,,value])=>byId(id).value=value);calculate()}
+calculate()
+</script>
+</body>
+</html>

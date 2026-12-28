@@ -1,0 +1,83 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'">
+<title>Genie · Brand studio</title>
+<link rel="stylesheet" href="system/studio.css">
+</head>
+<body>
+<svg class="symbols" aria-hidden="true">
+ <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 1 2 1h12q2 0 2-1v-4"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="bag" viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 16 0v10q0 2-2 2H6q-2 0-2-2V9ZM8 21v-7q0-1 1-1h6q1 0 1 1v7M10 8h4"/></symbol>
+ <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14A9 9 0 0 1 10 4 8.5 8.5 0 1 0 20 14Z"/></symbol>
+ <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></symbol>
+ <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></symbol>
+</svg>
+<header>
+ <div class="identity"><img id="headerLogo" alt="Genie"><span>Brand studio</span></div>
+ <nav><a href="#options">Compare logos</a><a href="#words">Taglines</a><a href="genie-assets.zip" class="download" download><svg><use href="#download"/></svg>Download kit</a></nav>
+</header>
+<main>
+ <section class="board" aria-label="Brand preview">
+  <div class="hero">
+    <div class="heroTop"><span class="index" id="index"></span><span>Personal inventory assistant</span></div>
+    <div class="big"><img id="logo" alt="Genie"><h1 id="promise"></h1></div>
+    <div id="colours" aria-label="Palette"></div>
+  </div>
+  <div class="scene">
+    <div class="sceneTools">
+      <label><select id="language" aria-label="Preview language"><option value="en">English</option><option value="hi" lang="hi">हिन्दी</option><option value="mix">Hinglish</option></select><svg><use href="#down"/></svg></label>
+      <button id="theme" aria-label="Preview dark mode" title="Preview dark mode"><svg><use href="#moon"/></svg></button>
+    </div>
+    <svg class="burst" viewBox="0 0 500 500" aria-hidden="true"><path d="M250 8C274 151 339 218 492 250C339 282 274 349 250 492C226 349 161 282 8 250C161 218 226 151 250 8Z"/></svg>
+    <div class="phone" aria-label="Sample app screen">
+      <div class="network"><b>9:41</b><i></i><svg viewBox="0 0 56 12"><path d="M2 10V8m4 2V6m4 4V4m4 6V2" stroke-width="2.8"/><path d="M20 4q6-6 12 0m-10 2q4-4 8 0m-6 2q2-2 4 0m-2 2h.1"/><rect x="37" y="1" width="16" height="10" rx="3" stroke-width=".7"/><rect x="39" y="3" width="12" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M55 5v2"/></svg></div>
+      <div class="phoneTitle"><svg><path d="M3 8h18M3 15h12"/></svg><img id="phoneLogo" alt="Genie"><span>AS</span></div>
+      <div id="sample">
+        <div class="bubble" id="question"></div>
+        <div class="reply"><img id="avatar" alt=""><span id="answer"></span></div>
+        <div class="item">
+         <div class="bag"><img src="system/backpack.svg" alt="Blue backpack"></div>
+         <div class="location"><strong id="itemName"></strong><span id="place"></span></div>
+        </div>
+        <div class="source"><svg><use href="#check"/></svg><span id="confirmed"></span></div>
+        <div class="actions"><span id="found"></span><span id="move"></span></div>
+      </div>
+      <div class="input"><b>+</b><span id="ask"></span><i><svg><use href="#mic"/></svg></i></div>
+      <div class="home"></div>
+    </div>
+  </div>
+ </section>
+ <section id="options">
+   <div class="heading"><h2>Choose a direction</h2><p>Switch the logo, colours and app preview together.</p></div>
+   <div id="routes">
+    <button data-id="pocket"><img src="icons/pocket.svg" alt=""><span><strong>Pocket</strong><small>A Genie peeking out of a box.</small></span><i><svg><use href="#check"/></svg></i></button>
+    <button data-id="trace"><img src="icons/trace.svg" alt=""><span><strong>Trace</strong><small>A G that doubles as a location pin.</small></span><i><svg><use href="#check"/></svg></i></button>
+    <button data-id="wish"><img src="icons/wish.svg" alt=""><span><strong>Wish</strong><small>A lamp for a familiar name.</small></span><i><svg><use href="#check"/></svg></i></button>
+   </div>
+   <p id="rationale"></p>
+ </section>
+ <section id="words" class="split">
+  <div><h2>Choose a tagline</h2><p>Select a line to see it with the logo.</p><div id="taglines"></div></div>
+  <div class="type"><h2>Type &amp; voice</h2>
+    <div class="specimen"><strong>Where’s my charger?</strong><small>Plus Jakarta Sans · 700 / 500</small></div>
+    <div class="specimen"><strong lang="hi">मेरा चार्जर कहाँ है?</strong><small>Noto Sans Devanagari · 700 / 500</small></div>
+    <p>Use the words people use at home. Give the last known location, who confirmed it and when.</p>
+  </div>
+ </section>
+ <section class="split">
+  <div><h2>Logo files</h2><p id="assetTitle"></p>
+    <div class="variants"><a download id="lightAsset"><img id="onLight" alt="Download colour SVG"></a><a download id="darkAsset"><img id="onDark" alt="Download reversed SVG"></a></div>
+    <div class="links"><a download id="iconLink">App icon PNG</a><a download id="markLink">Symbol SVG</a><a download id="cssLink">Theme CSS</a><a download id="jsonLink">Tokens JSON</a></div>
+  </div>
+  <div class="sizes"><h2>At a glance</h2><p>Look for the same shape at every size.</p><div id="icons"></div></div>
+ </section>
+</main>
+<footer>Genie · Brand proposal <a href="GUIDE.md">Read the brand guide ↗</a></footer>
+<script src="system/palettes.js"></script>
+<script src="system/studio.js"></script>
+</body></html>

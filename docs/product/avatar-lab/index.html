@@ -1,0 +1,71 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data: blob:">
+<title>Genie · Avatar studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f1;color:#222321;font:15px/1.45 Arial,sans-serif}
+header,main{max-width:1160px;margin:auto;padding:0 4vw}
+header,.line,.views,.tools,.buttons,.rotate{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{height:72px}header strong{font-size:28px;letter-spacing:-1.7px}header strong span{color:#315dec}
+a{color:inherit;text-underline-offset:4px}
+h1{font:normal clamp(33px,4vw,54px)/1.1 Georgia,serif;letter-spacing:-.06em;margin:18px 0 10px}
+h2{font-size:19px;letter-spacing:-.5px;margin:0}
+p{margin:0;color:#626460}
+.layout{display:grid;grid-template-columns:1fr 275px;gap:14px;margin:26px 0 16px}
+.views{align-items:stretch;gap:14px;min-width:0}
+article,aside{background:white;border-radius:22px;padding:22px;min-width:0}
+article{display:flex;flex-direction:column;flex:1;position:relative}
+article:first-child{background-color:#e6ebf9;background-image:radial-gradient(#b6c2df .8px,transparent 1px);background-size:13px 13px}
+article:nth-child(2){background:radial-gradient(ellipse at center,#fff8f2,#ece2d9)}
+article .line span{font-size:12px;opacity:.7}
+.stage{margin:12px auto;position:relative;width:100%;height:clamp(340px,50vh,500px);flex:1;min-height:340px;isolation:isolate}
+.stage:before{content:'';position:absolute;inset:92% 18% 1%;background:radial-gradient(ellipse,#221d2960,transparent 68%);z-index:-1}
+canvas{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;cursor:grab;touch-action:pan-y;user-select:none}
+canvas:active{cursor:grabbing}#pixels{image-rendering:pixelated}
+button,select,input{font:inherit;color:inherit;cursor:pointer;accent-color:#315dec;min-width:0}
+button,select{background:white;border:1px solid #dededb;border-radius:12px;padding:11px 12px;font-size:14px}
+button:hover{background:#f1f5ff;border-color:#315dec}
+article button{font-weight:bold;display:block;border-radius:30px;border:0;width:100%}
+#save3d{background:#202120;color:white}#save3d:hover{background:#315dec}
+label{font-weight:600;display:block;margin-top:20px;font-size:14px}
+select{display:block;margin-top:6px;width:100%;font-weight:400}
+aside p,footer{font-size:13px;color:#666}
+.rotate{margin-top:20px}.rotate label{margin:0}
+input{width:100%;margin:12px 0}
+.buttons button{flex:1;padding:8px 5px}
+aside p{margin-top:20px}
+footer{padding-bottom:32px}
+#notice{color:#9a3422}
+@media(max-width:920px){.layout{grid-template-columns:1fr}aside{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 15px}aside h2,aside p,.buttons{grid-column:1/-1}aside label,.rotate,aside p{margin:0}}
+@media(max-width:550px){header{height:52px;font-size:13px}h1{margin-top:7px}body{font-size:14px}.layout{margin:15px 0;gap:10px}.views{gap:9px}article{padding:12px 7px}h2{font-size:16px}.line{justify-content:center}.line span{display:none}.stage{min-height:0;height:70vw;flex:none;margin:4px auto 8px}article button{font-size:12px;padding:10px 2px}aside{padding:15px}select{font-size:13px;padding:10px 3px}}
+</style>
+</head>
+<body>
+<header><strong><span>✦</span> Genie</strong><a href="../outfit-walkthrough.html">Fitting room ↗</a></header>
+<main>
+<h1>One avatar, two styles</h1>
+<p>Drag either view to turn. Change the clothes and watch both versions update.</p>
+<div class="layout">
+<div class="views">
+<article><div class="line"><h2>Pixel art</h2><span>64 × 128</span></div><div class="stage"><canvas id="pixels" width="64" height="128" aria-label="Pixel art preview"></canvas></div><button id="save2d">Download PNG ↓</button></article>
+<article><div class="line"><h2>3D model</h2><span>360°</span></div><div class="stage"><canvas id="model" width="512" height="1024" aria-label="3D preview"></canvas></div><button id="save3d">Download GLB ↓</button></article>
+</div>
+<aside>
+<h2>Style your avatar</h2>
+<label>Outfit<select id="look"><option value="rose">Rose kurta set</option><option value="teal">Teal anarkali</option><option value="blue">Indigo dress</option></select></label>
+<label>Shoes<select id="shoes"><option value="tan">Tan loafers</option><option value="gold">Gold flats</option><option value="white">White sneakers</option></select></label>
+<label>Skin tone<select id="tone"><option value="#b86a48">Warm brown</option><option value="#834633">Deep brown</option><option value="#e39f78">Golden tan</option></select></label>
+<div><div class="rotate"><label for="angle">Rotation</label><output id="degrees"></output></div><input type="range" id="angle" min="-180" max="180" value="-14"></div>
+<div class="buttons"><button data-angle="0">Front</button><button data-angle="90">Side</button><button data-angle="180">Back</button></div>
+<p>Each shoe sits over the same foot. Rotate to check where the fabric meets the ankle.</p>
+</aside>
+</div>
+<p id="notice" role="status"></p>
+<footer>Local prototype · The PNG captures the current angle. The GLB contains a static model with separate clothing and shoe parts. These illustrations show style only.</footer>
+</main>
+<script src="three-local.js"></script>
+<script src="studio.js"></script>
+</body></html>

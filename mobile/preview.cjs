@@ -1,0 +1,20 @@
+﻿const fs = require('node:fs');
+const dir = 'dist';
+let html = fs.readFileSync(dir + '/index.html', 'utf8');
+html = html.replace(/<script src="([^"]+)" defer><\/script>/, (_, src) => {
+  const js = fs
+    .readFileSync(dir + src, 'utf8')
+    .replace(/"(\/_expo\/static\/js\/web\/[^"]+\.js)"/g, (_, file) =>
+      JSON.stringify('data:text/javascript;base64,' + fs.readFileSync(dir + file).toString('base64')),
+    )
+    .replace(/"(\/assets\/[^"]+\.(ttf|png))"/g, (_, file, ext) =>
+      JSON.stringify(
+        'data:' +
+          (ext === 'png' ? 'image/png' : 'font/ttf') +
+          ';base64,' +
+          fs.readFileSync(dir + file).toString('base64'),
+      ),
+    );
+  return '<script>' + js.replace(/<\/script/gi, '<\\/script') + '</script>';
+});
+fs.writeFileSync('../Genie-mobile-preview.html', html);

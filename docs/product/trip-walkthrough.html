@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Genie - ask anything and get it · Trip walkthrough</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142f2b;--sea:#006957;--line:#d6e0dc;--grey:#536a66;--paper:#f5f7f3;--mint:#e1f4ea}
+body{background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif;margin:0}
+main,header{width:min(1140px,93%);margin:auto}
+header,.bar,.top,.tabs,.progress,.foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{min-height:74px}
+.brand{font-size:22px;font-weight:800;letter-spacing:-1px;display:flex;align-items:center;gap:9px}
+.mark{display:grid;place-items:center;background:var(--sea);border-radius:11px;width:34px;height:34px;color:white;font-size:21px}
+.brand{line-height:1.1}
+.brand .tagline{display:block;letter-spacing:0;font-size:12px;font-weight:500;margin-top:3px;color:var(--grey)}
+header{flex-wrap:wrap;padding:10px 0}
+button,select{color:inherit;font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:10px;background:white;padding:10px 14px;font-size:14px;font-weight:600}
+button:hover,select:hover{border-color:var(--sea)}
+:focus-visible{outline:3px solid #d77816;outline-offset:3px}
+small,.sub{color:var(--grey);font-size:13px}
+button.on,.go{background:var(--sea);border-color:var(--sea);color:white}
+button.on:hover,.go:hover{background:#054e43}
+.tabs{gap:4px;padding:4px;background:white;border:1px solid var(--line);border-radius:13px}
+.tabs button{padding:7px 16px;border-color:transparent}
+.hero{background:#103f3c;position:relative;color:white;border-radius:20px;overflow:hidden;padding:28px 32px;isolation:isolate}
+.hero svg{position:absolute;bottom:0;right:0;width:42%;height:100%;z-index:-1}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:var(--sea)}
+.hero .eyebrow{color:#a8e4d1}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,4vw,44px);letter-spacing:-1.6px;line-height:1.18;margin:7px 0 10px}h2{font-size:21px;letter-spacing:-.5px}h3{font-size:16px}
+.hero p{color:#d3e6e1}
+.progress{margin:16px 0;gap:6px}
+.progress div{flex:1;font-weight:600;font-size:13px;border-top:4px solid var(--line);padding:9px 4px;color:var(--grey)}
+.progress .current{border-color:var(--sea);color:var(--sea)}
+.progress .done{border-color:#79b4a2}
+.grid{display:grid;grid-template-columns:1.65fr 1fr;gap:18px;align-items:start}
+section,aside{background:white;border-radius:18px;border:1px solid var(--line);padding:23px}
+section .sub,aside>.sub{margin:5px 0 17px}
+.badge{background:var(--mint);color:#065847;border-radius:30px;padding:5px 12px;font-weight:700;font-size:12px;white-space:nowrap}
+.row{display:grid;grid-template-columns:40px 1fr minmax(125px,39%);gap:12px;align-items:center;padding:15px 0;border-top:1px solid #e9eeeb}
+.row select{width:100%;padding:10px 6px;font-weight:500}
+.symbol{display:grid;place-items:center;font-size:21px;background:var(--paper);height:40px;border-radius:12px}
+.row small{display:block;margin-top:2px}
+.notice{background:#fff4e5;border-radius:12px;padding:14px 16px;margin-top:12px;color:#704015}
+.notice.red{background:#ffefeb;color:#8b2c14}
+.notice.green{background:var(--mint);color:#155e4d}
+.notice p,aside p{font-size:14px;margin-top:5px}
+.notice button{background:#ffffffba;border-color:#0002;margin-top:10px;font-size:13px}
+.options{background:var(--paper);padding:13px;border-radius:12px}
+.options select{width:100%;margin:5px 0 10px}
+label{font-size:13px;font-weight:600}
+input{accent-color:var(--sea);vertical-align:middle}
+.foot{margin-top:17px;flex-wrap:wrap}
+.foot button{margin-left:auto}
+a{color:#126458}
+details{margin-top:16px;font-size:13px}summary{cursor:pointer;font-weight:600}
+footer{padding:23px 0 40px;font-size:13px;color:var(--grey)}
+footer p{margin-top:10px}
+@media(max-width:870px){.grid{grid-template-columns:1fr}.hero svg{opacity:.65;width:30%}.hero p{max-width:72%}.hero{padding:22px}.bar small{display:none}}
+@media(max-width:580px){header{flex-wrap:wrap;margin:12px auto}.tabs{order:3;width:100%}.tabs button{flex:1}.hero svg{display:none}.hero p{max-width:none}.progress div{font-size:11px;padding:6px 0}.row{grid-template-columns:34px 1fr;gap:9px}.symbol{height:34px}.row select{grid-column:2}section,aside{padding:16px}.top{flex-wrap:wrap}h2{font-size:19px}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><span class="mark" aria-hidden="true">G</span><span>Genie <span class="tagline">ask anything and get it</span></span></div>
+<nav class="tabs" aria-label="Demo scenario"><button id="vacation">Vacation</button><button id="outing">Outing</button></nav>
+<div class="bar"><a href="outfit-walkthrough.html">Plan an outfit</a><button id="reset">↺ Reset</button></div>
+</header>
+<main>
+<div class="hero">
+<svg viewBox="0 0 440 180" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+<circle fill="#ffcc7f" cx="302" cy="90" r="59"/>
+<path d="M40 142Q100 85 170 112T350 95L440 63V180H40Z" fill="#287568"/>
+<path d="M0 154Q110 125 260 140T440 108V180H0Z" fill="#4d9c8c"/>
+<path d="M110 180Q172 152 284 151T440 130V180Z" fill="#b5dec9"/>
+<path d="M300 180Q343 155 440 153V180Z" fill="#f1d597"/>
+<g fill="#092f2e"><path d="M395 169Q389 100 350 54Q395 93 409 169Z"/>
+<path d="M357 62Q310 20 264 71Q306 50 357 62M357 62Q308 52 299 113Q320 74 357 62M357 62Q307 8 298 22Q348 17 357 62M357 62Q374 -4 426 24Q385 25 357 62M357 62Q411 24 440 89Q409 65 357 62M357 62Q403 61 388 106Q381 78 357 62"/></g>
+<path d="M163 59q11 -4 16 4q4 -12 16 -11M207 39q7 -3 12 3q2 -8 12 -8" stroke="#a7d2c9" fill="none" stroke-width="2"/>
+</svg>
+<div class="eyebrow" id="kicker"></div><h1 id="heading"></h1><p id="route"></p>
+</div>
+<div class="progress" id="steps"></div>
+<div class="grid">
+<section aria-label="Packing list">
+<div class="top"><h2 id="title" tabindex="-1"></h2><span id="count" class="badge"></span></div>
+<p id="hint" class="sub"></p>
+<div id="items"></div>
+<div class="foot"><small><a href="#review" id="summary"></a></small><button class="go" id="next"></button></div>
+</section>
+<aside aria-label="Review">
+<h2 id="review"></h2><p id="caption" class="sub"></p>
+<div class="options" id="air">
+<label for="model">Power bank details</label>
+<select id="model"><option value="sample">37 Wh · eligible example</option><option value="unknown">Label unreadable</option><option value="ban">MOBIKINS MK-PB-04</option></select>
+<label><input type="checkbox" id="gate"> Backpack checked at the gate</label>
+</div>
+<div id="issues" aria-live="polite"></div>
+<details id="sources"><summary>Flight examples and sources</summary>
+<p>Illustrative Air India domestic legs, reviewed 27 December 2026. Only two item classes are demonstrated. Verify current airline and airport guidance before travel.</p>
+<p><a href="https://www.airindia.com/in/en/travel-information/baggage-guidelines/restricted-baggage.html">Air India baggage rules</a> · <a href="https://www.dgca.gov.in/digigov-portal/Upload?attachId=b9or7WY1kaxO7X%2Ff%2Fk%2FI3Q%3D%3D&amp;flag=iframeAttachView">DGCA model notice</a> · <a href="https://www.iata.org/en/youandiata/travelers/batteries/">IATA gate checks</a></p>
+<p>For this carrier, eligible power banks are limited to two per passenger, up to 100 Wh each. Protect individually against shorts, keep out of overhead bins and do not use or charge on board. Confirm other applicable conditions. Check sports baggage limits separately.</p>
+</details>
+</aside>
+</div>
+<footer>Interactive prototype · Changes stay in this tab and reset on reload. No live tracking, account data or airline lookup.
+<p><a href="PERSONAL_INVENTORY.md">Feature specification</a> · <a href="../architecture/PERSONAL_INVENTORY.md">Architecture</a></p></footer>
+</main>
+<script src="wardrobe-demo.js"></script>
+<script>
+const el = id => document.getElementById(id)
+function packingLook(){
+  if(typeof looks==='undefined')return null
+  const known=looks.find(look=>location.hash==='#look='+look.id)
+  if(known)return known
+  // Added photos and their names stay out of the trip URL.
+  if(!location.hash.startsWith('#look='))return null
+  const pieces=location.hash.slice(6).split('-')
+  const labels={top:'Added top',bottom:'Added bottoms',dress:'Added dress or set',shoe:'Added footwear',extra:'Added accessory'}
+  const kinds=pieces.map(id=>Object.keys(labels).find(kind=>id==='added'+kind||slots[kind]?.includes(id)))
+  if(!['top,bottom,shoe','dress,shoe','dress,shoe,extra','top,bottom,shoe,extra'].includes(kinds.join()))return null
+  for(const kind of kinds)wardrobe['added'+kind]=[labels[kind],'Check location']
+  return {title:'My outfit',pieces}
+}
+const chosen=packingLook()
+const places = {backpack:'Backpack', suitcase:'Suitcase', sports:'Sports bag', pouch:'Cabin pouch', day:'Day bag', hand:'Carried by me', leave:'Leave at home', socket:'Bedside socket', wardrobe:'Wardrobe', safe:'Hotel safe', kitchen:'Kitchen shelf', laundry:'Laundry area', desk:'Desk', bench:'Park bench', field:'Cricket pitch', home:'Put away at home'}
+const bags = ['backpack','suitcase','sports','pouch']
+const list = [
+ ['🔋','Power bank','Study drawer','suitcase'],
+ ['🏏','Cricket bat','Hall cupboard','backpack'],
+ ['🔌','Phone charger','Study drawer','backpack'],
+ ['👕','Cotton shirts','Wardrobe','suitcase'],
+ ['🕶️','Sunglasses','Hall shelf','pouch'],
+ ['📖','Paperback','Bookcase','backpack']
+]
+let outing, step, items, stages
+const last = () => step === stages.length - 1
+const flight = () => !outing && (step === 0 || step === 3)
+const packed = p => (outing ? ['day','hand'] : bags).includes(p)
+places.pending='At home · to pack'
+const excluded = x => ['leave','offFlight','pending'].includes(x.loc)
+const active = () => items.filter(x=>!excluded(x))
+function reset(short) {
+  outing=short
+  step=0
+  stages=short ? ['Pack','Park','Home'] : ['Fly out','Hotel','Apartment','Fly back','Home']
+  items=list.map(([icon,name,origin,loc],i)=>({icon,name,origin,loc:short?(i===1?'hand':'day'):loc}))
+  if(chosen && !short) chosen.pieces.forEach((id,i)=>{
+    const [name,origin]=wardrobe[id]
+    const kind=Object.keys(slots).find(k=>slots[k].includes(id))||id.slice(5)
+    items.push({icon:({shoe:'🥿',top:'👚',dress:'👗',bottom:'👖',extra:'👜'})[kind],name,origin,loc:'pending'})
+  })
+  el('gate').checked=false
+  el('model').value='sample'
+  for(const id of ['vacation','outing']){
+    const selected=(id==='outing')===short
+    el(id).classList.toggle('on',selected)
+    el(id).setAttribute('aria-pressed',selected)
+  }
+  render()
+}
+function options(){
+  const transport=outing ? ['day','hand'] : bags
+  if(last())return [...transport,'home']
+  if(step===0)return [...transport,'leave']
+  if(flight())return transport
+  return [...transport,...(outing ? ['bench','field'] : step===1 ? ['socket','wardrobe','safe'] : ['kitchen','laundry','desk'])]
+}
+function move(i,p){ items[i].loc=p; render(); (el('place'+i) || el('next')).focus() }
+function render(){
+  const fly=flight(), end=last(), stay=step>0 && !fly && !end
+  const here=stay ? active().filter(x=>!packed(x.loc)) : []
+  const away=active().filter(x=>x.loc!=='home').length
+  const checked=p=>['sports','suitcase'].includes(p) || (p==='backpack' && el('gate').checked)
+  el('kicker').textContent=outing?'Day outing · 1 traveller':'Vacation · 5 nights · 1 traveller'
+  el('heading').textContent=outing?'Cricket at the park':'Five nights in Goa'
+  el('route').textContent=outing?'Home → Park → Home':'Bengaluru → Hotel → Serviced apartment → Bengaluru'
+  el('steps').innerHTML=stages.map((name,i)=>'<div class="'+(step===i?'current':step>i?'done':'')+'" '+(step===i?'aria-current="step"':'')+'>'+(step>i?'✓':i+1)+' '+name+'</div>').join('')
+  el('title').textContent=end?'Unpack at home':fly?(step?'Goa → Bengaluru':'Bengaluru → Goa'):outing?(step?'At the park':'Pack a day bag'):step===1?'At the hotel':'At the serviced apartment'
+  el('count').textContent=active().length+' belongings'
+  el('hint').textContent=end?'Mark each item as put away to restore its home location.':stay?'Try moving an item out of a bag. Your departure checklist updates as you unpack.':fly?'Sample Air India flight. Change a bag below or use the suggested fixes. Each change confirms a physical move.':'Organise a day trip without a hotel or flight. Choose what to leave behind.'
+  el('items').innerHTML=items.map((x,i)=>{
+    if(step && excluded(x))return ''
+    const label=fly && packed(x.loc) ? (checked(x.loc)?'Checked baggage':'Hand baggage') : 'Home · '+x.origin
+    const choices=x.loc==='pending'?['pending',...options()]:options()
+    return '<div class="row"><div class="symbol" aria-hidden="true">'+x.icon+'</div><div><strong>'+x.name+'</strong><small>'+label+'</small></div><select id="place'+i+'" aria-label="Location of '+x.name+'">'+choices.map(p=>'<option value="'+p+'" '+(x.loc===p?'selected':'')+'>'+places[p]+'</option>').join('')+'</select></div>'
+  }).join('')
+  items.forEach((x,i)=>el('place'+i)?.addEventListener('change',e=>move(i,e.target.value)))
+  el('air').hidden=el('sources').hidden=!fly
+  el('review').textContent=end?'Return check':fly?'Baggage review':stay?'Before you leave':'Outing checklist'
+  el('caption').textContent=fly?'Two sample rules only. This is not flight clearance.':end?'Every item taken along stays on the list until put away.':stay?'Check each loose item and confirm that all bags leave with you.':'Items you leave at home stay out of the return check.'
+  let alerts=[], blocks=0
+  function note(title,body,kind='',action='',i,p){
+    if(kind!=='green')blocks++
+    alerts.push('<div class="notice '+kind+'"><h3>'+title+'</h3><p>'+body+'</p>'+(action?'<button data-i="'+i+'" data-place="'+p+'">'+action+'</button>':'')+'</div>')
+  }
+  if(fly){
+    items.forEach((x,i)=>{
+      if(x.loc==='pending')note(chosen.title+' · '+x.name,'Still at home. Confirm packing or choose Leave at home.','','Pack '+x.name+' in suitcase',i,'suitcase')
+    })
+    const bank=items[0], bat=items[1], model=el('model').value
+    if(!excluded(bank)){
+      const excludeLabel=step?'Confirm kept off flight':'Leave at home'
+      const excludeLocation=step?'offFlight':'leave'
+      if(model==='ban')note('Power bank · prohibited','DGCA excludes this model from both bags on this route. '+(step?'Keep it off the flight and ask the airline for help.':'Leave it at home.'),'red',excludeLabel,0,excludeLocation)
+      else if(model==='unknown')note('Power bank · verify label','No checked carriage. Confirm the model and Wh rating with the airline before carrying it.','red',excludeLabel,0,excludeLocation)
+      else if(checked(bank.loc))note('Power bank · hand baggage only','Remove from the '+places[bank.loc].toLowerCase()+'. Protect terminals and keep it out of overhead bins.','','Move to cabin pouch',0,'pouch')
+      else note('Power bank · in hand baggage','Keep protected and accessible. Do not use or charge it on board.','green')
+    }
+    if(bat.loc!=='leave' && !checked(bat.loc))note('Cricket bat · check in','Keep it out of the cabin. Confirm sports baggage terms.','','Move to sports bag',1,'sports')
+    if(el('gate').checked)note('Gate check reminder','Before handing over the backpack remove lithium batteries and devices, including anything inside smaller bags.','green')
+    if(!blocks)note('Example checks complete','Other contents and allowances still need review with your airline.','green')
+  } else if(stay){
+    here.forEach(x=>note(x.name+' · '+places[x.loc],'Still recorded here. Repack it before leaving.','','Repack in '+(outing?'day bag':'backpack'),items.indexOf(x),outing?'day':'backpack'))
+    if(!here.length)note('No loose items recorded',outing?'Check the bench and playing area before leaving.':'Check the sockets, wardrobe, safe and bathroom. Look under the bed and collect all bags.','green')
+  } else if(end)note(away?away+' waiting to unpack':'Everything accounted for',away?'Use the location menus or confirm the remaining items together.':'All items brought along are back in their home locations.','green')
+  else note('Day trip ready to review','Try leaving the shirts at home, then take the bat out at the park.','green')
+  if(items[0].loc==='offFlight'){
+    alerts.push('<div class="notice"><h3>Follow up in Goa</h3><p>Power bank kept off the return flight. Its location still needs confirmation.</p></div>')
+    if(end && !away)alerts[0]='<div class="notice green"><h3>Returned items put away</h3><p>One item remains off the return list.</p></div>'
+  }
+  el('issues').innerHTML=alerts.join('')
+  el('issues').querySelectorAll('button').forEach(b=>b.onclick=()=>move(+b.dataset.i,b.dataset.place))
+  el('summary').textContent=end?(active().length-away)+' of '+active().length+' put away':blocks?blocks+' to review before continuing':(step?'Confirm all belongings travel with you.':'Review the sample list before leaving.')
+  el('next').textContent=end?(away?'Confirm all put away':'Start again'):outing?(step?'Confirm return home':'Arrive at park'):['Arrive at hotel','Confirm move to apartment','Confirm return packing','Arrive home'][step]
+  el('next').disabled=blocks>0
+  el('next').style.opacity=blocks?'.5':'1'
+}
+el('next').onclick=()=>{
+  if(last()){
+    if(active().every(x=>x.loc==='home'))return reset(outing)
+    active().forEach(x=>x.loc='home')
+  }else{
+    step++
+    el('gate').checked=false
+  }
+  render()
+  el('title').focus()
+}
+el('vacation').onclick=()=>reset(false)
+el('outing').onclick=()=>reset(true)
+el('reset').onclick=()=>reset(outing)
+el('gate').onchange=el('model').onchange=render
+reset(false)
+</script>
+</body>
+</html>

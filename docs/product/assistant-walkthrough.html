@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Genie · Connected assistants</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f7f2;color:#123b34;font:15px/1.55 system-ui,sans-serif}
+main{width:min(980px,92%);margin:auto}
+header,.bar,nav,.brand{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding:20px 0 35px}
+.brand{font-size:22px;letter-spacing:-1px;font-weight:800;line-height:1.15}
+.brand b{display:grid;place-items:center;color:white;background:#006957;border-radius:11px;width:34px;height:34px}
+.brand small{display:block;letter-spacing:0;font-weight:500;font-size:12px;margin-top:3px}
+a,.tag{color:#006957}
+.tag{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;font-weight:800}
+h1{font:normal clamp(30px,5vw,46px)/1.2 Georgia,serif;margin:4px 0 12px;letter-spacing:-1px}
+h2{font-size:19px;margin:0 0 12px}
+p{margin:8px 0}
+small,footer,.note{font-size:13px;color:#526761}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px;align-items:start}
+section{border:1px solid #d5e0da;background:white;padding:22px;min-width:0;border-radius:18px}
+label,legend{font-size:14px;font-weight:600}
+select,button{padding:11px;border:1px solid #ccd9d4;border-radius:10px;color:inherit;background:white;font:inherit;cursor:pointer}
+select{width:100%;margin:5px 0 13px}
+fieldset{border:0;margin:6px 0 14px;padding:0;min-width:0}
+legend{margin:0 0 7px}
+fieldset label{display:block;border-top:1px solid #edf0ec;padding:10px 0;font-weight:400}
+input{vertical-align:middle;accent-color:#006957;margin:0 8px 0 0;width:16px;height:16px}
+button{font-weight:600;font-size:14px}
+.primary{background:#006957;color:white;border-color:#006957}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #cd7115;outline-offset:3px}
+.payload{background:#103f3c;color:white;border-radius:13px;padding:16px;margin:14px 0}
+.payload .tag{color:#a1e1cd}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,monospace}
+.bar{margin:15px 0 5px;justify-content:flex-start}
+.flag{background:#fff1dc;color:#86420e;font-weight:700;border-radius:7px;padding:6px 10px;display:inline-block}
+#result{border-top:1px solid #d5e0da;padding-top:16px;margin-top:16px}
+#status{font-weight:600}
+footer{margin:22px 0}
+@media(max-width:740px){.grid{grid-template-columns:1fr}section{padding:16px}header{padding-bottom:20px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><b aria-hidden="true">G</b><span>Genie<small>ask anything and get it</small></span></div>
+<nav><a href="PERSONAL_INVENTORY.md#connected-assistants">Product plan</a><button id="reset">Reset</button></nav></header>
+<div class="tag">Connected assistants · Local demo</div>
+<h1>What can your assistant see?</h1>
+<p>Preview one request using fictional data. Nothing leaves this page.</p>
+<div class="grid">
+<section>
+<h2>1. Choose what to share</h2>
+<label for="mode">Access</label>
+<select id="mode"><option>Adult · connected</option><option>Device only</option><option>Child profile</option><option>Disconnected</option></select>
+<label for="task">Request</label>
+<select id="task"><option>Genie asks for packing advice</option><option>Assistant asks for outfit colours</option><option>Speaker asks for packing progress</option><option>Speaker asks where my passport is</option></select>
+<label for="host">Assistant</label><select id="host"></select>
+<fieldset id="fields"><legend>Include in this request</legend></fieldset>
+<p class="note">Exact locations, names, trip dates, photos, emails and booking details stay private. A real assistant may retain information it receives.</p>
+</section>
+<section>
+<h2>2. Review this handoff</h2>
+<div class="payload"><div class="tag" id="route"></div><pre id="payload"></pre></div>
+<p id="terms" class="note"></p>
+<div class="bar"><button id="approve" class="primary">Simulate approval once</button><button id="deny">Deny</button></div>
+<div aria-live="polite">
+<p id="status"></p>
+<div id="result" hidden>
+<div id="badge" class="flag">External AI · Unverified</div>
+<p id="origin" class="note"></p>
+<p id="reply"></p>
+<p class="note">No inventory or packing records changed.</p>
+<div class="bar"><button id="keep">Keep draft in this tab</button><button id="discard">Dismiss</button></div>
+</div>
+</div>
+</section>
+</div>
+<footer>Simulated providers only. No sign-in, network requests, API keys or payments. Changing a request clears its example result. <a href="../architecture/ASSISTANTS.md">Read the integration design</a></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const routes=[
+  {hosts:['OpenAI API','Anthropic API','Gemini API'],purpose:'Suggest a lighter packing list',fields:[['days',5,'Trip length · 5 days'],['shirts',4,'Shirts · 4'],['climate','warm','Climate · Warm']]},
+  {hosts:['ChatGPT plugin','Claude connector'],purpose:'Show available outfit colours',fields:[['colours',['teal','gold'],'Outfit colours · Teal and gold']]},
+  {hosts:['Alexa','Google / Gemini','Siri'],purpose:'Read remaining count aloud',fields:[['remaining',3,'Items left to pack · 3']]},
+  {hosts:['Alexa','Google / Gemini','Siri'],fields:[]}
+]
+let data=null
+function hideResult(){
+  el('result').hidden=true
+  el('keep').hidden=false
+  el('reply').textContent=el('origin').textContent=''
+}
+function configure(){
+  const route=routes[el('task').selectedIndex]
+  el('host').replaceChildren(...route.hosts.map(name=>new Option(name)))
+  const legend=document.createElement('legend')
+  legend.textContent='Include in this request'
+  el('fields').replaceChildren(legend)
+  for(const [key,,title] of route.fields){
+    const label=document.createElement('label'),box=document.createElement('input')
+    box.type='checkbox'
+    box.id=key
+    box.checked=key!=='climate'
+    box.onchange=preview
+    label.append(box,title)
+    el('fields').append(label)
+  }
+  preview()
+}
+function preview(){
+  hideResult()
+  const index=el('task').selectedIndex, route=routes[index], mode=el('mode').selectedIndex
+  const allowed=mode===0 && index!==3
+  el('fields').hidden=!allowed
+  const fields=allowed?route.fields.filter(([k])=>el(k).checked).map(([k,v])=>[k,v]):[]
+  data=fields.length?{task:route.purpose,...Object.fromEntries(fields)}:null
+  el('route').textContent=data?'Genie → '+el('host').value:'No disclosure'
+  el('payload').textContent=data?JSON.stringify(data,null,2):'No personal fields selected.'
+  el('status').textContent=mode?'External access disabled for this profile.':index===3?'Open Genie on your phone.':data?'':'Select at least one field to continue.'
+  el('terms').textContent=!data?'Nothing will be shared.':index===0?'Sample cost ₹0. A real API request would require separate provider access and a cost check.':'Read-only lookup. Permission applies to this result once.'
+  el('approve').disabled=el('deny').disabled=!data
+}
+function consume(){
+  data=null
+  el('approve').disabled=el('deny').disabled=true
+}
+el('deny').onclick=()=>{
+  consume()
+  el('route').textContent='Denied'
+  el('payload').textContent='No data shared.'
+  el('terms').textContent=''
+  el('status').textContent='Request closed. Change a field or reset to try again.'
+}
+el('approve').onclick=()=>{
+  if(!data)return
+  const i=el('task').selectedIndex
+  el('status').textContent='Simulated once. Approval consumed.'
+  el('result').hidden=false
+  el('origin').textContent=el('host').value+' · Sample response · '+new Date().toLocaleTimeString('en-IN')
+  el('reply').textContent=i===2?'Three items left to pack.':i===1?'Try pairing teal with gold for an evening look.':data.shirts?'If laundry is available, consider packing one fewer shirt.':data.climate?'Choose lightweight layers for warm weather.':'Try a small set of pieces you can wear more than once.'
+  consume()
+}
+el('keep').onclick=()=>{
+  el('status').textContent='Private draft · Cleared when this request changes or the page closes.'
+  el('keep').hidden=true
+}
+el('discard').onclick=()=>{hideResult();el('status').textContent='Example reply dismissed.'}
+el('mode').onchange=el('host').onchange=preview
+el('task').onchange=configure
+el('reset').onclick=()=>{el('mode').selectedIndex=el('task').selectedIndex=0;configure()}
+configure()
+</script>
+</body>
+</html>

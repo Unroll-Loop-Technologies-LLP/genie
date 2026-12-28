@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Genie · Household pantry</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f7f2;color:#133831;font:15px/1.5 system-ui,sans-serif}
+main{width:min(1080px,93%);margin:auto}
+header,.row,.brand,.stats,.filters,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+header,.row{justify-content:space-between}
+header{padding:20px 0}
+.brand{font-size:22px;font-weight:800;line-height:1.1;letter-spacing:-1px}
+.brand b{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:white;background:#006957}
+.brand small{font-size:12px;letter-spacing:0;font-weight:500;margin-top:4px}
+button,input,select{min-width:0;font:inherit;color:inherit;border:1px solid #cfdcd7;border-radius:10px;background:white;padding:9px 12px}
+button{font-weight:600;font-size:13px;cursor:pointer}
+button:hover,select:hover{border-color:#006957}
+button:disabled{opacity:.56;cursor:default}
+button[aria-pressed=true],.primary{color:white;background:#006957;border-color:#006957}
+:focus-visible{outline:3px solid #cd7618;outline-offset:3px}
+small,footer,.sub{display:block;color:#516861;font-size:13px}
+a{color:#006957}
+h1,h2,p{margin:0}
+h1{font:normal clamp(31px,4vw,45px)/1.25 Georgia,serif;letter-spacing:-1px}
+h2{font-size:19px;letter-spacing:-.5px}
+.hero{background:#113f38;color:white;padding:25px 27px;border-radius:19px}
+.hero p{color:#d6ebe3;margin-top:6px}
+.tag{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#9fe0c9;font-weight:800;margin-bottom:5px}
+.stats{margin-top:19px;gap:18px;color:#d6ebe3;font-size:14px}
+.stats strong{font-size:19px;color:white;margin-right:4px}
+.grid{display:grid;grid-template-columns:1.7fr 1fr;align-items:start;gap:16px;margin-top:14px}
+section,aside,form{background:white;border:1px solid #d6e1d9;border-radius:17px;min-width:0;padding:20px}
+form{margin-top:14px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0}
+label{font-size:13px;font-weight:600}
+.fields input,.fields select,#search{width:100%;margin-top:5px;font-size:15px;font-weight:400}
+.filters{margin:12px 0 15px;gap:6px}
+.filters button{border-radius:20px;padding:6px 11px}
+.batch,.need{border-top:1px solid #e2e9e5;padding:14px 0;overflow-wrap:anywhere}
+.name{font-size:16px;font-weight:700}
+.batch .actions{margin-top:8px}
+.batch select{font-size:13px}
+.badge{font-size:12px;padding:4px 9px;border-radius:15px;font-weight:650;background:#def3e6;color:#075b45}
+.low,.soon{background:#fff0d9;color:#814310}
+.empty{background:#f0f0ee;color:#5c625c}
+.soon{display:inline-block;margin-top:6px;padding:3px 7px;font-size:13px;border-radius:6px}
+.need button{margin-top:9px}
+.line{margin:14px 0;min-height:40px}
+#status{flex:1;font-size:14px}
+aside p{margin:5px 0 15px}
+aside .sub:last-child{padding-top:12px;border-top:1px solid #e2e9e5}
+footer{padding:18px 0 36px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}section,aside,form{padding:15px}.hero{padding:19px}.stats{gap:12px}.batch .actions{gap:5px}button,.batch select{padding:9px 8px}.fields{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><b aria-hidden="true">G</b><span>Genie<small>ask anything and get it</small></span></div>
+<div class="actions"><button id="reset">Reset</button><button class="primary" id="add" aria-controls="new" aria-expanded="false">+ Add a batch</button></div>
+</header>
+<div class="hero">
+<div class="tag">Coming in a few days · Pantry preview with sample data</div>
+<h1>What’s in the kitchen?</h1>
+<p>You'll be able to add groceries by scanning a receipt, snapping a photo or using your voice. Genie will help you spot what’s running low.</p>
+<div class="stats"><span><strong id="available"></strong> in stock</span><span><strong id="low"></strong> low</span><span><strong id="soon"></strong> dates to check</span><span><a href="#shopping" style="color:inherit"><strong id="total"></strong> to buy ↓</a></span></div>
+</div>
+<form id="new" hidden>
+<h2>Add a received pack or batch</h2>
+<div class="fields">
+<label>Product<input id="product" placeholder="e.g. Atta" required maxlength="52"></label>
+<label>Pack size or quantity<input id="size" placeholder="e.g. 5 kg" maxlength="24"></label>
+<label>Location<input id="place" placeholder="e.g. Steel dabba" maxlength="44"></label>
+<label>Printed label<select id="kind"><option value="">Unknown</option><option>Use by</option><option>Best before</option><option>Expiry</option></select></label>
+<label>Printed date<input id="date" type="date" disabled></label>
+</div>
+<div class="actions"><button class="primary">Save batch</button><button type="button" id="cancel">Cancel</button></div>
+</form>
+<div class="row line"><span id="status" role="status"></span><button id="undo">Undo</button></div>
+<div class="grid">
+<section>
+<label for="search">Find an item or place</label>
+<input id="search" type="search" placeholder="Try milk, doodh, दूध or fridge">
+<div class="filters" aria-label="Stock filters">
+<button data-view="all">All</button><button data-view="low">Low</button><button data-view="dates">Check dates</button><button data-view="empty">Finished</button>
+</div>
+<div id="items"></div>
+</section>
+<aside id="shopping">
+<h2>Shopping list</h2>
+<p class="sub">One entry per product in this demo. Add another batch when you bring it home.</p>
+<div id="needs"></div>
+<div class="sub">Recording a batch and clearing a list entry are separate actions. Check the amount received before marking an item done.</div>
+</aside>
+</div>
+<footer>Local walkthrough · Changes reset on reload. No orders, live sync or notifications. Dates reflect package labels only.</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const aliases=[['milk','doodh','dudh','दूध'],['atta','aata','आटा','whole wheat flour'],['rice','chawal','चावल'],['toor dal','arhar dal','अरहर दाल'],['curd','dahi','दही']]
+function names(value){
+  const text=value.trim().toLowerCase().replace(/\s+/g,' ')
+  return aliases.find(set=>set.includes(text))||[text]
+}
+function day(delta){
+  const d=new Date()
+  return new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()+delta)).toISOString().slice(0,10)
+}
+const displayDate=value=>new Date(value+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
+const isDue=b=>b.state!=='empty'&&b.date&&b.date<=day(3)
+const labels={full:'In stock',low:'Running low',empty:'Finished',check:'Check quantity'}
+let batches,needs,historyStack,view
+function reset(){
+  batches=[
+    {name:'Milk',size:'500 mL',place:'Fridge · Door',kind:'Use by',date:day(1),state:'full'},
+    {name:'Milk',size:'1 L',place:'Fridge · Top shelf',kind:'Use by',date:day(5),state:'full'},
+    {name:'Atta',size:'5 kg',place:'Kitchen · Steel dabba',state:'low'},
+    {name:'Toor dal',size:'1 kg',place:'Kitchen · Shelf 2',state:'full'},
+    {name:'Curd',size:'400 g',place:'Fridge · Middle shelf',kind:'Best before',date:day(2),state:'full'},
+    {name:'Rice',size:'10 kg',place:'Pantry · Large bin',state:'check'}
+  ]
+  needs=[]
+  historyStack=[]
+  view='all'
+  el('search').value=''
+  form(false)
+  render('Try marking the 500 mL milk pack finished or adding atta to the list.')
+}
+function save(){
+  historyStack.push(JSON.stringify({batches,needs}))
+}
+function create(parent,tag,text,cls=''){
+  const node=document.createElement(tag)
+  node.textContent=text
+  node.className=cls
+  parent.append(node)
+  return node
+}
+function render(message){
+  if(message!==undefined)el('status').textContent=message
+  el('undo').disabled=!historyStack.length
+  el('available').textContent=batches.filter(b=>b.state==='full').length
+  el('low').textContent=batches.filter(b=>b.state==='low').length
+  el('soon').textContent=batches.filter(isDue).length
+  el('total').textContent=needs.length
+  document.querySelectorAll('[data-view]').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.view===view))
+  el('items').replaceChildren()
+  const q=el('search').value.toLowerCase().trim()
+  batches.forEach((b,index)=>{
+    const keys=names(b.name)
+    if(![...keys,b.place,b.size].join(' ').toLowerCase().includes(q))return
+    if(view!=='all' && !(view==='dates'?isDue(b):view===b.state))return
+    const card=create(el('items'),'div','','batch')
+    const row=create(card,'div','','row')
+    const title=b.name+(b.size?' · '+b.size:'')
+    create(row,'span',title,'name')
+    create(row,'span',labels[b.state],'badge '+b.state)
+    create(card,'small',b.place || 'Place unknown')
+    create(card,'span',b.date?b.kind+' · '+displayDate(b.date):'Label date unknown',isDue(b)?'soon':'sub')
+    const actions=create(card,'div','','actions')
+    const select=create(actions,'select','')
+    select.id='stock'+index
+    select.setAttribute('aria-label','Stock level for '+title+' '+b.place)
+    Object.entries(labels).forEach(([value,label])=>select.add(new Option(label,value)))
+    select.value=b.state
+    select.onchange=()=>{
+      save()
+      b.state=select.value
+      render(title+' marked '+labels[b.state].toLowerCase()+'.')
+      ;(el(select.id)||el('undo')).focus()
+    }
+    const listed=needs.some(n=>n.key===keys[0])
+    const button=create(actions,'button',listed?'On list':'Add to list')
+    button.disabled=listed
+    button.setAttribute('aria-label',button.textContent+' · '+title)
+    button.onclick=()=>{
+      if(needs.some(n=>n.key===keys[0]))return
+      save()
+      needs.push({key:keys[0],name:b.name})
+      render(b.name+' added to the shopping list.')
+      el(select.id).focus()
+    }
+  })
+  if(!el('items').children.length)create(el('items'),'p','No matching batches. Try another filter.')
+  el('needs').replaceChildren()
+  if(!needs.length)create(el('needs'),'div','Your list is empty.','need')
+  needs.forEach(n=>{
+    const row=create(el('needs'),'div','','need')
+    create(row,'strong',n.name)
+    const other=batches.filter(b=>names(b.name)[0]===n.key && b.state!=='empty')
+    create(row,'small',other.length?'Check before buying · '+other.map(b=>b.place+' ('+labels[b.state]+')').join(', '):'No remaining batch recorded')
+    const done=create(row,'button','Remove from list')
+    done.setAttribute('aria-label','Remove '+n.name+' from list')
+    done.onclick=()=>{
+      save()
+      needs=needs.filter(x=>x.key!==n.key)
+      render(n.name+' removed from the list. Stock unchanged.')
+      el('undo').focus()
+    }
+  })
+}
+function form(open){
+  el('new').hidden=!open
+  el('add').setAttribute('aria-expanded',open)
+  if(open)el('product').focus()
+  else{el('new').reset();el('date').disabled=true;el('date').required=false}
+}
+el('add').onclick=()=>form(el('new').hidden)
+el('cancel').onclick=()=>{form(false);el('add').focus()}
+el('kind').onchange=()=>{
+  el('date').required=!!el('kind').value
+  el('date').disabled=!el('date').required
+  if(el('date').disabled)el('date').value=''
+}
+el('new').onsubmit=e=>{
+  e.preventDefault()
+  const name=el('product').value.trim()
+  if(!name){el('product').focus();return}
+  save()
+  batches.unshift({name,size:el('size').value.trim(),place:el('place').value.trim()||'Place unknown',kind:el('kind').value,date:el('date').value,state:'full'})
+  form(false)
+  view='all'
+  el('search').value=''
+  render(name+' added as a new batch. Earlier packs are unchanged.')
+  el('stock0').focus()
+}
+el('search').oninput=()=>render()
+document.querySelectorAll('[data-view]').forEach(btn=>btn.onclick=()=>{view=btn.dataset.view;render()})
+el('undo').onclick=()=>{
+  if(!historyStack.length)return
+  const previous=JSON.parse(historyStack.pop())
+  batches=previous.batches
+  needs=previous.needs
+  render('Last change undone.')
+}
+el('reset').onclick=reset
+reset()
+</script>
+</body>
+</html>
