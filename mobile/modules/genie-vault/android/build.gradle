@@ -1,0 +1,8 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+group = 'expo.modules.genievault'
+version = '1.0.0'
+android { namespace "expo.modules.genievault" }
+dependencies { implementation 'org.bitbucket.b_c:jose4j:0.9.7' }

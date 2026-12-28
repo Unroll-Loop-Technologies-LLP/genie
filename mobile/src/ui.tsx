@@ -199,7 +199,7 @@ export function Row({
   onPress: () => void;
 }) {
   return (
-    <Tap onPress={onPress} style={[s.row, index > 0 && s.divider, { paddingVertical: 12 }]}>
+    <Tap label={title} onPress={onPress} style={[s.row, index > 0 && s.divider, { paddingVertical: 12 }]}>
       <Badge name={icon} tone={tone} size={18} box={32} />
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={s.title}>{title}</Text>

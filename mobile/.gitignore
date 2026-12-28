@@ -2,7 +2,13 @@
 .expo/
 dist/
 dist-native/
-android/
-ios/
+/android/
+/ios/
 *.log
 *.tsbuildinfo
+
+.env*
+*.jks
+*.keystore
+*.p12
+*.apk

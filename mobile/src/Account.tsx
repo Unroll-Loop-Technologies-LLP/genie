@@ -1,3 +1,4 @@
+import { VaultSync } from './VaultSync';
 import { LanguageSetting } from './Language';
 import * as Sharing from 'expo-sharing';
 import { Paths } from 'expo-file-system';
@@ -364,12 +365,19 @@ export function Privacy() {
   return (
     <>
       <Header title="Privacy & backup" />
+      <VaultSync
+        onRestore={(value) => {
+          stage(value);
+          set('Restore synced copy');
+        }}
+      />
       <Card>
         <Badge name="cloud_off" tone="sky" />
         <Heading>On this device</Heading>
         <Copy>
-          {d.sample ? 'Includes sample records. ' : ''}Data is stored locally without cloud sync.
-          Clearing app or browser data removes it. Keep a backup somewhere private.
+          {d.sample ? 'Includes sample records. ' : ''}Your collection stays on this device until you
+          choose to sync or export it. Clearing app or browser data removes it. Keep a backup somewhere
+          private.
         </Copy>
         {!!warning && <Copy warm>{warning}</Copy>}
         <Copy>

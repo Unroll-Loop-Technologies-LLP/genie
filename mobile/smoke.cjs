@@ -1,4 +1,4 @@
-﻿// Each flow runs in an isolated browser context with fresh sample data.
+// Each flow runs in an isolated browser context with fresh sample data.
 const { chromium } = require('playwright-core'),
   assert = require('assert').strict;
 
@@ -209,6 +209,37 @@ async function run(b, flow) {
         console.log('Personal photos & outfit pass');
         break;
       }
+      case 8: {
+        await next('Wardrobe');
+        await btn('3D');
+        const rotate = async (angle) => {
+          const frame = p.frameLocator('iframe');
+          await frame.locator('[data-angle="' + angle + '"]').click();
+          await frame.getByText(angle + '°', { exact: true }).waitFor();
+        };
+        await rotate(90);
+        await btn('Accessories');
+        for (const piece of [
+          'Classic watch',
+          'Emerald chain',
+          'Gold jhumkas',
+          'Red bangles',
+          'Rose dupatta',
+          'Tan handbag',
+        ])
+          await btn(piece);
+        await rotate(0);
+        await btn('Pixel');
+        await rotate(180);
+        await btn('Try on');
+        await btn('Separates');
+        await btn('3D');
+        await rotate(0);
+        await btn('2D');
+        await wait('Accessories · 6');
+        console.log('3D AND PIXEL PASS');
+        break;
+      }
       case 7: {
         await next('Wardrobe');
         await btn('Accessories');
@@ -345,9 +376,9 @@ async function run(b, flow) {
   }
 }
 (async () => {
-  const b = await chromium.launch({ channel: 'chrome' });
+  const b = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
   try {
-    for (let flow = 0; flow < 8; flow++) await run(b, flow);
+    for (let flow = 0; flow < 9; flow++) await run(b, flow);
   } finally {
     await b.close();
   }

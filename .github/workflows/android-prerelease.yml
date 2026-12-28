@@ -1,0 +1,108 @@
+name: Android prerelease
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/android-prerelease.yml']
+
+permissions:
+  contents: read
+concurrency:
+  group: genie-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: mobile
+        shell: bash
+    env:
+      EXPO_NO_TELEMETRY: "1"
+      EXPO_PUBLIC_API_BASE_URL: ${{ vars.EXPO_PUBLIC_API_BASE_URL }}
+      EXPO_PUBLIC_API_PUBLIC_KEY: ${{ vars.EXPO_PUBLIC_API_PUBLIC_KEY }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: mobile
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: mobile/package-lock.json
+      - name: Validate configuration and prepare Expo
+        run: |
+          node -e "const u=new URL(process.env.EXPO_PUBLIC_API_BASE_URL); if(u.protocol!=='https:'||u.origin!==process.env.EXPO_PUBLIC_API_BASE_URL||require('node:crypto').createPublicKey(Buffer.from(process.env.EXPO_PUBLIC_API_PUBLIC_KEY,'base64')).asymmetricKeyDetails.modulusLength!==3072) throw Error('Check Actions variables')"
+          npm ci --no-audit
+          npm run typecheck
+          npx --no-install expo prebuild --platform android --no-install
+          chmod +x android/gradlew
+      - name: Install Android build tools and test system
+        run: |
+          sdkmanager 'platforms;android-37' 'build-tools;37.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          sudo chmod 666 /dev/kvm
+          echo no | avdmanager create avd --force --name genie --package 'system-images;android-35;google_apis;x86_64' --device pixel_6
+      - name: Build standalone release
+        run: |
+          cd android
+          ./gradlew :app:assembleRelease --no-daemon --max-workers=3 -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1g"
+      - name: Sign and verify APK
+        env:
+          GENIE_STORE: ${{ secrets.GENIE_SIGNING_STORE }}
+          GENIE_PASSWORD: ${{ secrets.GENIE_SIGNING_PASSWORD }}
+        run: |
+          umask 077
+          store="$RUNNER_TEMP/genie.p12"
+          trap 'rm -f "$store"' EXIT
+          printf '%s' "$GENIE_STORE" | base64 -d > "$store"
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          "$tools/apksigner" sign --ks "$store" --ks-type PKCS12 --ks-key-alias genie --ks-pass env:GENIE_PASSWORD --out Genie.apk android/app/build/outputs/apk/release/app-release.apk
+          "$tools/apksigner" verify --verbose --print-certs Genie.apk
+          "$tools/aapt" dump badging Genie.apk > "$RUNNER_TEMP/badging"
+          grep -F "name='com.unrollloop.genie'" "$RUNNER_TEMP/badging"
+          ! grep -q application-debuggable "$RUNNER_TEMP/badging" || exit 1
+          unzip -Z1 Genie.apk | grep -Fx 'assets/index.android.bundle'
+          sha256sum Genie.apk > Genie.apk.sha256
+      - name: Test signed APK and verify encrypted sync
+        timeout-minutes: 12
+        run: |
+          "$ANDROID_HOME/emulator/emulator" @genie -no-boot-anim -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/avd.log" 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 260 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done' || { tail -45 "$RUNNER_TEMP/avd.log"; exit 1; }
+          adb shell input keyevent 82
+          adb install -r Genie.apk
+          python3 scripts/check_android.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: verified-apk
+          path: |
+            mobile/Genie.apk
+            mobile/Genie.apk.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  prerelease:
+    needs: android
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: verified-apk
+      - name: Publish the tested build as a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum --check Genie.apk.sha256
+          gh release create "android-preview-${GITHUB_RUN_NUMBER}" Genie.apk Genie.apk.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Genie Android preview #${GITHUB_RUN_NUMBER}" --notes "Android 10 or newer. Install Genie.apk directly. Open Profile → Privacy & backup for optional encrypted sync. Only this installation can read the synced copy. Export a private backup before clearing data or uninstalling. Use sample data during this preview. Email imports, assistant connections and billing remain demos."

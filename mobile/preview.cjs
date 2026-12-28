@@ -1,4 +1,4 @@
-﻿const fs = require('node:fs');
+const fs = require('node:fs');
 const dir = 'dist';
 let html = fs.readFileSync(dir + '/index.html', 'utf8');
 html = html.replace(/<script src="([^"]+)" defer><\/script>/, (_, src) => {
@@ -15,6 +15,8 @@ html = html.replace(/<script src="([^"]+)" defer><\/script>/, (_, src) => {
           fs.readFileSync(dir + file).toString('base64'),
       ),
     );
-  return '<script>' + js.replace(/<\/script/gi, '<\\/script') + '</script>';
+  // Escape opening tags too. Embedded WebGL HTML must not put the outer
+  // HTML parser into its double-escaped script state.
+  return '<script>' + js.replace(/<(?=script|!--)/gi, '\\x3c').replace(/<\/script/gi, '<\\/script') + '</script>';
 });
 fs.writeFileSync('../Genie-mobile-preview.html', html);

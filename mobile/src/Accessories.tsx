@@ -1,3 +1,4 @@
+import { Studio, modes, type Mode } from './Studio';
 import { Editor } from './Collection';
 import { useState, useRef } from 'react';
 import { View, ScrollView, Text, useWindowDimensions } from 'react-native';
@@ -53,6 +54,8 @@ export function useAccessories(event: string, picked: string) {
 export type Selection = ReturnType<typeof useAccessories>;
 export function Accessories({
   selection: a,
+  mode,
+  renderMode,
   look,
   baseOnly,
   save,
@@ -60,6 +63,8 @@ export function Accessories({
   children,
 }: {
   selection: Selection;
+  mode: Mode;
+  renderMode: (mode: Mode) => void;
   look: Outfit;
   baseOnly: boolean;
   save: (pack: boolean) => void;
@@ -107,32 +112,46 @@ export function Accessories({
           <Heading>Accessories · {a.pieces.length}</Heading>
           <Chip title="Add accessory" run={() => add(true)} />
         </View>
-        <View
-          style={[
-            s.center,
-            { backgroundColor: 'white', borderRadius: 17, overflow: 'hidden', minHeight: 270 },
-          ]}
-        >
-          <Avatar
-            state={look}
-            height={zoom && current ? size : 270}
-            accessories={a.pieces}
-            swapped={a.swapped}
-            focus={zoom ? current : undefined}
+        {!children && (
+          <Choices
+            values={modes}
+            value={mode}
+            set={(v) => {
+              zoomIn(false);
+              renderMode(v);
+            }}
+          />
+        )}
+        {mode !== '2D' && !children ? (
+          <Studio look={look} selection={a} pixel={mode === 'Pixel'} />
+        ) : (
+          <View
+            style={[
+              s.center,
+              { backgroundColor: 'white', borderRadius: 17, overflow: 'hidden', minHeight: 270 },
+            ]}
           >
-            {children}
-          </Avatar>
-          <View style={{ position: 'absolute', top: 8, left: 8 }}>
-            <Text style={[s.tag, { backgroundColor: '#FFFFFFEC', borderRadius: 8, padding: 4 }]}>
-              {zoom && current ? 'DETAIL' : '2D'}
-            </Text>
-          </View>
-          {current && (
-            <View style={{ position: 'absolute', bottom: 8, right: 8 }}>
-              <Button quiet title={zoom ? 'Full look' : 'Close-up'} run={() => zoomIn(!zoom)} />
+            <Avatar
+              state={look}
+              height={zoom && current ? size : 270}
+              accessories={a.pieces}
+              swapped={a.swapped}
+              focus={zoom ? current : undefined}
+            >
+              {children}
+            </Avatar>
+            <View style={{ position: 'absolute', top: 8, left: 8 }}>
+              <Text style={[s.tag, { backgroundColor: '#FFFFFFEC', borderRadius: 8, padding: 4 }]}>
+                {zoom && current ? 'DETAIL' : '2D'}
+              </Text>
             </View>
-          )}
-        </View>
+            {current && (
+              <View style={{ position: 'absolute', bottom: 8, right: 8 }}>
+                <Button quiet title={zoom ? 'Full look' : 'Close-up'} run={() => zoomIn(!zoom)} />
+              </View>
+            )}
+          </View>
+        )}
         {baseOnly && (
           <Text style={s.small}>
             The base outfit is for display only. Only your selected items will be saved.
@@ -209,6 +228,7 @@ export function Accessories({
                   label={'Inspect ' + i.name}
                   onPress={() => {
                     focus(i.id);
+                    renderMode('2D');
                     zoomIn(true);
                     scrollTop();
                   }}

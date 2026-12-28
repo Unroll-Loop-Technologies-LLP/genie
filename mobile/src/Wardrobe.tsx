@@ -1,3 +1,4 @@
+import { Studio, modes, type Mode } from './Studio';
 import { Accessories, useAccessories } from './Accessories';
 import { PieceCard } from './Piece';
 import { MyLook, photoLayers, personalOutfit } from './MyLook';
@@ -76,6 +77,7 @@ export function Wardrobe() {
   const { d, go, r, change, scrollTop } = useGenie();
   const [event, choose] = useState(d.events.find((e) => e.id === r.arg) || d.events[0]);
   const [rear, turn] = useState(false);
+  const [mode, renderMode] = useState<Mode>('2D');
   const { width, fontScale } = useWindowDimensions();
   const compact = width / fontScale < 375;
   const accessories = useAccessories(event?.id || '', r.arg);
@@ -243,6 +245,8 @@ export function Wardrobe() {
       {view === 'Accessories' ? (
         <Accessories
           selection={accessories}
+          mode={mode}
+          renderMode={renderMode}
           look={manual ? personalOutfit(d, layers) : good ? look : base}
           baseOnly={!good && !manual}
           save={save}
@@ -343,51 +347,61 @@ export function Wardrobe() {
             />
             {good ? (
               <>
-                <View
-                  style={[s.center, { backgroundColor: 'white', borderRadius: 20, paddingVertical: 8 }]}
-                  {...pan.panHandlers}
-                >
-                  <Text style={[s.tag, { position: 'absolute', top: 16, left: 12 }]}>2D</Text>
-                  <Animated.View style={{ opacity: fade }} pointerEvents="none">
-                    <Avatar
-                      state={look}
-                      rear={rear}
-                      accessories={accessories.pieces}
-                      swapped={accessories.swapped}
-                    />
-                  </Animated.View>
-                  <View style={{ position: 'absolute', right: 10, bottom: 12 }}>
-                    <Button
-                      quiet
-                      icon="3d_rotation"
-                      title={rear ? 'Front' : 'Back'}
-                      run={() => turn(!rear)}
-                    />
+                <Choices values={modes} value={mode} set={renderMode} />
+                {mode !== '2D' ? (
+                  <Studio look={look} selection={accessories} pixel={mode === 'Pixel'} />
+                ) : (
+                  <View
+                    style={[
+                      s.center,
+                      { backgroundColor: 'white', borderRadius: 20, paddingVertical: 8 },
+                    ]}
+                    {...pan.panHandlers}
+                  >
+                    <Text style={[s.tag, { position: 'absolute', top: 16, left: 12 }]}>2D</Text>
+                    <Animated.View style={{ opacity: fade }} pointerEvents="none">
+                      <Avatar
+                        state={look}
+                        rear={rear}
+                        accessories={accessories.pieces}
+                        swapped={accessories.swapped}
+                      />
+                    </Animated.View>
+                    <View style={{ position: 'absolute', right: 10, bottom: 12 }}>
+                      <Button
+                        quiet
+                        icon="3d_rotation"
+                        title={rear ? 'Front' : 'Back'}
+                        run={() => turn(!rear)}
+                      />
+                    </View>
+                    <View style={{ position: 'absolute', left: 8, top: 140 }}>
+                      <Tap
+                        label="Previous piece"
+                        style={[s.center, { width: 40, height: 44 }]}
+                        onPress={() => cycle(active[0], -1)}
+                      >
+                        <Icon name="arrow_back" />
+                      </Tap>
+                    </View>
+                    <View style={{ position: 'absolute', right: 8, top: 140 }}>
+                      <Tap
+                        label="Next piece"
+                        style={[s.center, { width: 40, height: 44 }]}
+                        onPress={() => cycle(active[0], 1)}
+                      >
+                        <Icon name="arrow_forward" />
+                      </Tap>
+                    </View>
                   </View>
-                  <View style={{ position: 'absolute', left: 8, top: 140 }}>
-                    <Tap
-                      label="Previous piece"
-                      style={[s.center, { width: 40, height: 44 }]}
-                      onPress={() => cycle(active[0], -1)}
-                    >
-                      <Icon name="arrow_back" />
-                    </Tap>
-                  </View>
-                  <View style={{ position: 'absolute', right: 8, top: 140 }}>
-                    <Tap
-                      label="Next piece"
-                      style={[s.center, { width: 40, height: 44 }]}
-                      onPress={() => cycle(active[0], 1)}
-                    >
-                      <Icon name="arrow_forward" />
-                    </Tap>
-                  </View>
-                </View>
+                )}
                 <View style={s.between}>
                   <Text style={[s.small, { flex: 1 }]}>
-                    {rear && accessories.ids.length
-                      ? 'Accessories are visible in the front view.'
-                      : 'Swipe the avatar to change pieces.'}
+                    {mode !== '2D'
+                      ? 'Select a piece below.'
+                      : rear && accessories.ids.length
+                        ? 'Accessories are visible in the front view.'
+                        : 'Swipe the avatar to change pieces.'}
                   </Text>
                   <Chip
                     title={'Accessories · ' + accessories.ids.length}
