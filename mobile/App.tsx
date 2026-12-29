@@ -73,7 +73,7 @@ const screens: Record<Page, React.ComponentType> = {
 };
 const home: Route = { page: 'Home', id: '', arg: '' };
 let writes: Promise<void> = Promise.resolve();
-function Inventory() {
+function Inventory({ onReady }: { onReady?: () => void }) {
   const [d, setData] = useState<Data | null>(null);
   const current = useRef<Data | null>(null);
   const [attempt, retry] = useState(0);
@@ -232,6 +232,9 @@ function Inventory() {
       hide.remove();
     };
   }, [page]);
+  useEffect(() => {
+    if ((d && motion !== null) || !!warning) onReady?.();
+  }, [d, motion, warning, onReady]);
   if (replacing)
     return (
       <View style={[s.center, { flex: 1 }]}>
@@ -240,9 +243,13 @@ function Inventory() {
     );
   if (!d || motion === null)
     return (
-      <View style={[s.center, { flex: 1 }]}>
-        <Text style={s.body}>{warning || 'Opening Genie…'}</Text>
-        {!!warning && <Button title="Retry" run={() => retry((n) => n + 1)} />}
+      <View style={[s.center, { flex: 1, backgroundColor: '#FAF9F6' }]}>
+        {!!warning && (
+          <>
+            <Text style={s.body}>{warning}</Text>
+            <Button title="Retry" run={() => retry((n) => n + 1)} />
+          </>
+        )}
       </View>
     );
   return (
@@ -360,17 +367,26 @@ export default function App() {
     Medium: require('@expo-google-fonts/instrument-sans/600SemiBold/InstrumentSans_600SemiBold.ttf'),
     Mono: require('@expo-google-fonts/source-code-pro/500Medium/SourceCodePro_500Medium.ttf'),
   });
+  const [lockState, setLockState] = useState({ ready: false, needsUnlock: false });
+  const [dataReady, setDataReady] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setTimedOut(true), 4500);
+    return () => clearTimeout(t);
+  }, []);
+  const splashReady =
+    timedOut || (ready && lockState.ready && (lockState.needsUnlock || dataReady));
   if (error) return <Text>{error.message}</Text>;
   return (
     <View style={{ flex: 1, backgroundColor: '#FAF9F6' }}>
       {ready ? (
         <SafeAreaProvider>
-          <DeviceLock>
-            <Inventory />
+          <DeviceLock onState={setLockState}>
+            <Inventory onReady={() => setDataReady(true)} />
           </DeviceLock>
         </SafeAreaProvider>
       ) : null}
-      <HalftoneSplash ready={ready} />
+      <HalftoneSplash ready={splashReady} />
     </View>
   );
 }

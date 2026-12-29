@@ -21,12 +21,21 @@ export async function verifyDevice() {
   }
 }
 
-export function DeviceLock({ children }: { children: ReactNode }) {
+export function DeviceLock({
+  children,
+  onState,
+}: {
+  children: ReactNode;
+  onState?: (state: { ready: boolean; needsUnlock: boolean }) => void;
+}) {
   const [enabled, setEnabled] = useState<boolean | null>(Platform.OS === 'web' ? false : null);
   const [locked, lock] = useState(false);
   const [error, failed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [opened, allow] = useState(Platform.OS === 'web');
+  useEffect(() => {
+    onState?.({ ready: opened || locked || error, needsUnlock: locked || error });
+  }, [opened, locked, error, onState]);
   async function init() {
     failed(false);
     try {
@@ -82,9 +91,9 @@ export function DeviceLock({ children }: { children: ReactNode }) {
         </View>
       )}
       {(!opened || locked) && (
-        <View style={[s.center, { flex: 1, gap: 18, padding: 32, backgroundColor: '#edf6ff' }]}>
+        <View style={[s.center, { flex: 1, gap: 18, padding: 32, backgroundColor: '#FAF9F6' }]}>
           <Text style={s.page}>
-            {error ? 'Unable to read lock settings' : locked ? 'Genie is locked' : 'Opening Genie…'}
+            {error ? 'Unable to read lock settings' : locked ? 'Genie is locked' : ''}
           </Text>
           {error ? (
             <Button run={init} title="Retry" />
