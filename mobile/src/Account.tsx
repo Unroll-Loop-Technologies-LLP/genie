@@ -1,12 +1,10 @@
 import { VaultSync } from './VaultSync';
 import { LanguageSetting } from './Language';
-import * as Sharing from 'expo-sharing';
-import { Paths } from 'expo-file-system';
+import { LockSettings } from './DeviceLock';
+import { Recovery } from './Recovery';
 import { useState } from 'react';
-import { View, Text, Platform } from 'react-native';
-import { File } from 'expo-file-system';
-import { getDocumentAsync } from 'expo-document-picker';
-import { addOnce, database, date, fresh, lower, owned, reminders, type Data } from './model';
+import { View, Text } from 'react-native';
+import { addOnce, date, fresh, lower, owned, reminders, type Data } from './model';
 import { Button, Chip, Card, Copy, Choices, Header, Heading, Field, Items, useGenie } from './parts';
 import { Badge, c, s, Section, Row } from './ui';
 
@@ -323,54 +321,38 @@ export function Assistants() {
 }
 
 export function Privacy() {
-  const { d, reset, notice, go, warning } = useGenie();
+  const { d, reset, go, warning, scrollTop } = useGenie();
   const [candidate, stage] = useState<Data | null>(null),
     [operation, set] = useState('');
-  async function save() {
-    try {
-      const body = JSON.stringify(d);
-      if (Platform.OS === 'web') {
-        const url = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'Genie-' + date() + '.json';
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 3000);
-      } else {
-        const out = new File(Paths.cache, 'genie-' + date() + '.json');
-        out.create({ overwrite: true });
-        out.write(body);
-        await Sharing.shareAsync(out.uri, {
-          mimeType: 'application/json',
-          dialogTitle: 'Save a private backup',
-        });
-      }
-    } catch {
-      notice('Could not export the backup');
-    }
+  function review(value: Data | null, label: string) {
+    stage(value);
+    set(value ? label : '');
+    if (value) scrollTop();
   }
-  async function restore() {
-    try {
-      const result = await getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
-      if (result.canceled) return;
-      const file = result.assets[0];
-      if (!file.size || file.size > 8000000) return notice('Choose a Genie JSON backup under 8 MB');
-      const body = Platform.OS === 'web' ? await file.file!.text() : await new File(file.uri).text();
-      stage(database.parse(JSON.parse(body)));
-      set('Restore backup');
-    } catch {
-      notice('Invalid Genie backup. No changes made.');
-    }
-  }
+  if (candidate)
+    return (
+      <>
+        <Header title="Privacy & backup" />
+        <Card>
+          <Heading>{operation}</Heading>
+          <Copy>
+            {operation === 'Restore synced copy' ? 'Verified ' : ''}
+            {candidate.items.length} items · {candidate.trips.length} trips · {candidate.looks.length}{' '}
+            outfits
+          </Copy>
+          <Copy warm>
+            This will replace all {d.items.length} current items and their history. This cannot be
+            undone. Automatic sync will be turned off.
+          </Copy>
+          <Button warn title={'Confirm · ' + operation} run={() => reset(candidate)} />
+          <Button quiet title="Cancel" run={() => stage(null)} />
+        </Card>
+      </>
+    );
   return (
     <>
       <Header title="Privacy & backup" />
-      <VaultSync
-        onRestore={(value) => {
-          stage(value);
-          set('Restore synced copy');
-        }}
-      />
+      <VaultSync onRestore={(value) => review(value, 'Restore synced copy')} />
       <Card>
         <Badge name="cloud_off" tone="sky" />
         <Heading>On this device</Heading>
@@ -380,19 +362,16 @@ export function Privacy() {
           private.
         </Copy>
         {!!warning && <Copy warm>{warning}</Copy>}
-        <Copy>
-          Backups contain unencrypted private records, photos and history. Restoring replaces the entire
-          collection.
-        </Copy>
-        <Button icon="download" title="Export backup" run={save} />
-        <Button quiet icon="upload" title="Restore from file" run={restore} />
+        <Recovery stage={(data) => review(data, 'Restore backup')} />
       </Card>
+      <LockSettings />
       <Card>
         <Heading>Connections</Heading>
         <Copy>
-          Gmail, Outlook, calendar, cloud recovery and live AI are disconnected. The camera and photo
-          picker request access when you use them.
+          Gmail discovery is opt-in under Purchases on Android. Outlook and calendar are disconnected.
+          The camera and photo picker request access when you use them.
         </Copy>
+        <Button quiet title="Import purchases" run={() => go('Import')} />
         <Button quiet title="Review assistant previews" run={() => go('Assistants')} />
       </Card>
       <Card>
@@ -401,8 +380,7 @@ export function Privacy() {
           quiet
           title="Load sample collection"
           run={() => {
-            stage(fresh());
-            set('Load samples');
+            review(fresh(), 'Load samples');
           }}
         />
         <Button
@@ -410,20 +388,9 @@ export function Privacy() {
           warn
           title="Clear all & start empty"
           run={() => {
-            stage(fresh(false));
-            set('Clear all');
+            review(fresh(false), 'Clear all');
           }}
         />
-        {candidate && (
-          <>
-            <Copy warm>
-              {operation} will replace all current records with {candidate.items.length} items. This
-              cannot be undone.
-            </Copy>
-            <Button warn title={'Confirm · ' + operation} run={() => reset(candidate)} />
-            <Button quiet title="Cancel" run={() => stage(null)} />
-          </>
-        )}
       </Card>
     </>
   );

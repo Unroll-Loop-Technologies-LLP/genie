@@ -64,6 +64,9 @@ class GenieVaultModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("GenieVault")
+    AsyncFunction("receiptLines") { uri: String, hindi: Boolean, promise: expo.modules.kotlin.Promise ->
+      scanBill(requireNotNull(appContext.reactContext), uri, hindi, promise)
+    }
     Function("uuid") { id() }
     AsyncFunction("keys") {
       create(signAlias,true)
@@ -92,6 +95,27 @@ class GenieVaultModule : Module() {
       }.sign()
       JSONObject().put("v",1).put("xray",xray).put("requestId",nonce).put("timestamp",timestamp)
         .put("action",encoded).put("payload",payload).put("signature",b64(signature)).toString()
+    }
+    // Wrap only the account recovery key for the public key confirmed on both phones.
+    AsyncFunction("wrapRecovery") { publicKey: String, code: String ->
+      val target = KeyFactory.getInstance("RSA").generatePublic(
+        X509EncodedKeySpec(bytes(publicKey))) as java.security.interfaces.RSAPublicKey
+      require(target.modulus.bitLength() == 3072 && target.publicExponent == java.security.spec.RSAKeyGenParameterSpec.F4)
+      val raw = bytes(code)
+      require(raw.size == 32)
+      try {
+        val cipher = Cipher.getInstance("RSA/ECB/OAEPPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, target,
+          OAEPParameterSpec("SHA-256", "MGF1", MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT))
+        b64(cipher.doFinal(raw))
+      } finally { raw.fill(0) }
+    }
+    AsyncFunction("unwrapRecovery") { wrapped: String ->
+      val raw = wrap(bytes(wrapped), false)
+      try {
+        require(raw.size == 32)
+        b64(raw)
+      } finally { raw.fill(0) }
     }
     AsyncFunction("seal") { aad:String, value:String ->
       val key=ByteArray(32).also { rng.nextBytes(it) }

@@ -14,12 +14,15 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { Backdrop, Dock, Motion, Rise, useMotion, type Tab } from './src/ui';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Backdrop, Motion, Rise, useMotion } from './src/ui';
+import { Dock, type Tab } from './src/flow/Dock';
+import { committed, replaceLocal } from './src/autoSync';
+import { loadCollection, saveCollection } from './src/storage';
+import { DeviceLock } from './src/DeviceLock';
 import { produce } from 'immer';
 import { s, Tap, Icon } from './src/ui';
-import { Context, type Route, type Page, type Update } from './src/parts';
-import { database, fresh, type Data } from './src/model';
+import { Button, Context, type Route, type Page, type Update } from './src/parts';
+import { type Data } from './src/model';
 import { Home, Directory, Search } from './src/Dashboard';
 import { Editor, Spaces, Browse, Move } from './src/Collection';
 import { ItemView } from './src/ItemView';
@@ -33,7 +36,7 @@ const screens: Record<Page, React.ComponentType> = {
   Home,
   'All features': Directory,
   Profile: Directory,
-  'Ask AI': Ask,
+  'Ask Genie': Ask,
   Inventory: Browse,
   Check: Browse,
   Spaces,
@@ -68,11 +71,12 @@ const screens: Record<Page, React.ComponentType> = {
   Help: Preferences,
 };
 const home: Route = { page: 'Home', id: '', arg: '' };
-const key = 'genie.inventory.v1';
 let writes: Promise<void> = Promise.resolve();
 function Inventory() {
   const [d, setData] = useState<Data | null>(null);
   const current = useRef<Data | null>(null);
+  const [attempt, retry] = useState(0);
+  const [replacing, setReplacing] = useState(false);
   const [warning, warn] = useState('');
   const [stack, navigate] = useState([home]);
   const [toast, setToast] = useState<{ msg: string; undo: boolean } | null>(null);
@@ -84,34 +88,38 @@ function Inventory() {
   const motion = useMotion();
   const r = stack[stack.length - 1],
     page = r.page,
-    chat = page === 'Ask AI';
+    chat = page === 'Ask Genie';
   const Screen = screens[page];
-  const active: Tab = chat
-    ? 'Ask AI'
-    : [
-          'All features',
-          'Profile',
-          'Family',
-          'Privacy',
-          'Plans',
-          'Preferences',
-          'Language',
-          'Assistants',
-          'Help',
-        ].includes(page)
-      ? 'Profile'
-      : Screen === Spaces || Screen === ItemView || Screen === Browse
-        ? 'Spaces'
-        : page === 'Add'
-          ? 'Add'
-          : 'Home';
+  const active: Tab =
+    chat || page === 'Speak'
+      ? 'Ask Genie'
+      : [
+            'All features',
+            'Profile',
+            'Family',
+            'Privacy',
+            'Plans',
+            'Preferences',
+            'Language',
+            'Assistants',
+            'Help',
+          ].includes(page)
+        ? 'Profile'
+        : Screen === Spaces || Screen === ItemView || Screen === Browse
+          ? 'Spaces'
+          : page === 'Add'
+            ? 'Add'
+            : 'Home';
   useEffect(() => {
     let live = true;
+    warn('');
     writes
-      .then(() => AsyncStorage.getItem(key))
-      .then((value) => {
+      .then(loadCollection)
+      .then(async (value) => {
         if (!live) return;
-        current.current = value ? database.parse(JSON.parse(value)) : fresh();
+        await committed(value);
+        if (!live) return;
+        current.current = value;
         setData(current.current);
       })
       .catch(() => {
@@ -120,7 +128,7 @@ function Inventory() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [attempt]);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(null), 3000);
@@ -131,10 +139,11 @@ function Inventory() {
     current.current = next;
     setData(next);
     writes = writes
-      .then(() => AsyncStorage.setItem(key, JSON.stringify(next)))
+      .then(() => saveCollection(next))
+      .then(() => committed(next))
       .then(() => warn(''))
       .catch(() => {
-        const msg = 'Storage full or unavailable. Export your changes before closing.';
+        const msg = 'Not saved. Check storage or another open window. Export before closing.';
         warn(msg);
         notice(msg);
       });
@@ -157,10 +166,26 @@ function Inventory() {
     navigate([home]);
     notice('Last change undone');
   };
-  const reset = (next: Data) => {
+  const reset = async (next: Data) => {
+    if (replacing) return;
+    setReplacing(true);
+    try {
+      await writes;
+      await replaceLocal(next, async () => {
+        await saveCollection(next);
+        await committed(next);
+      });
+    } catch {
+      notice('Could not replace the collection. Check storage or wait for sync to finish.');
+      return;
+    } finally {
+      setReplacing(false);
+    }
+    warn('');
+    current.current = next;
+    setData(next);
     history.current = [];
     setQuestions([]);
-    persist(next);
     navigate([home]);
     notice('Local collection replaced');
   };
@@ -186,7 +211,7 @@ function Inventory() {
     navigate((a) => (a.length > 1 ? a.slice(0, -1) : a));
   };
   const ask = (q: string) => {
-    if (!chat) go('Ask AI');
+    if (!chat) go('Ask Genie');
     if (!q.trim()) return;
     scrollPending.current = true;
     setQuestions((old) => [...old, q.trim()]);
@@ -206,10 +231,17 @@ function Inventory() {
       hide.remove();
     };
   }, [page]);
+  if (replacing)
+    return (
+      <View style={[s.center, { flex: 1 }]}>
+        <Text style={s.body}>Saving collection…</Text>
+      </View>
+    );
   if (!d || motion === null)
     return (
       <View style={[s.center, { flex: 1 }]}>
         <Text style={s.body}>{warning || 'Opening Genie…'}</Text>
+        {!!warning && <Button title="Retry" run={() => retry((n) => n + 1)} />}
       </View>
     );
   return (
@@ -254,7 +286,7 @@ function Inventory() {
                 contentContainerStyle={{
                   gap: page === 'Home' ? 24 : 20,
                   padding: 20,
-                  paddingBottom: (keyboard ? 22 : 112) + (chat ? 58 : 0),
+                  paddingBottom: (keyboard ? 22 : 126) + (chat ? 74 : 0),
                 }}
               >
                 <Screen />
@@ -269,12 +301,12 @@ function Inventory() {
                     bottom: 0,
                     left: 0,
                     right: 0,
-                    height: keyboard ? 84 : chat ? 166 : 107,
+                    height: keyboard ? 86 : chat ? 202 : 118,
                   }}
                 />
               )}
               {chat && (
-                <Rise style={{ position: 'absolute', bottom: keyboard ? 8 : 84, left: 16, right: 16 }}>
+                <Rise style={{ position: 'absolute', bottom: keyboard ? 8 : 106, left: 16, right: 16 }}>
                   <BlurView
                     tint="light"
                     intensity={60}
@@ -291,7 +323,7 @@ function Inventory() {
                     s.row,
                     {
                       position: 'absolute',
-                      bottom: keyboard ? 70 : chat ? 148 : 94,
+                      bottom: keyboard ? 78 : chat ? 182 : 113,
                       left: 12,
                       right: 12,
                       padding: 14,
@@ -330,7 +362,9 @@ export default function App() {
   if (error) return <Text>{error.message}</Text>;
   return ready ? (
     <SafeAreaProvider>
-      <Inventory />
+      <DeviceLock>
+        <Inventory />
+      </DeviceLock>
     </SafeAreaProvider>
   ) : null;
 }

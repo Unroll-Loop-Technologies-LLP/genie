@@ -59,6 +59,7 @@ const itemSchema = z.object({
   id: text,
   name: text.min(1),
   kind: z.enum(types),
+  garment:z.enum(['Top','Bottom','Dress','Shoes','Extra']).optional(),
   wearType: z.enum(kinds).optional(),
   placement: z.enum(placements).optional(),
   wearSize: z.enum(wearSizes).optional(),

@@ -1,3 +1,4 @@
+import { useProfile } from './AvatarContext';
 import { useId } from 'react';
 import Svg, { ClipPath, Defs, G, Image, Rect } from 'react-native-svg';
 import type { Item } from './model';
@@ -52,12 +53,16 @@ export function AccessoryImage({ item, width, height }: { item: Item; width: num
   );
 }
 type Fit = { x: number; y: number; w: number; h: number; rotation: number };
-function fit(item: Item, outfit: Outfit, swapped: boolean): Fit {
+function fit(item: Item, outfit: Outfit, swapped: boolean, dimensions: number[]): Fit {
   const dress = outfit.mode === 'dress',
     rose = dress && outfit.dress === 'rose';
   const side = swapped ? -1 : 1;
   const wrist = rose ? 86 : dress ? 89 : 87;
-  const spot = (x: number, y: number, w: number, h: number, rotation = 0) => ({ x, y, w, h, rotation });
+  const spot = (x: number, y: number, w: number, h: number, rotation = 0) => {
+    const [shoulder, waist, hip] = dimensions;
+    const scale = kindOf(item) === 'Belt' ? waist : y < 200 ? 1 : y < 340 ? shoulder : hip;
+    return { x: x * scale, y, w: w * (Math.abs(x) > 60 ? Math.sqrt(scale) : scale), h, rotation };
+  };
   switch (kindOf(item)) {
     case 'Hat':
       return spot(2, 103, 148, 60);
@@ -112,15 +117,16 @@ function fit(item: Item, outfit: Outfit, swapped: boolean): Fit {
     }
   }
 }
-export function detailBox(item: Item, state: Outfit, swapped: boolean) {
-  const { x, y, w, h } = fit(item, state, swapped);
+export function detailBox(item: Item, state: Outfit, swapped: boolean, dimensions: number[]) {
+  const { x, y, w, h } = fit(item, state, swapped, dimensions);
   if (kindOf(item) === 'Hat' || kindOf(item) === 'Cap') return '-102 52 208 208';
   const size = Math.max(76, w * 1.8, h * 1.25);
   return [x - size / 2, y - size / 2, size, size].join(' ');
 }
 function Overlay({ item, state, swapped }: { item: Item; state: Outfit; swapped: boolean }) {
   const kind = kindOf(item);
-  const { x, y, w, h, rotation } = fit(item, state, swapped);
+  const { dimensions } = useProfile();
+  const { x, y, w, h, rotation } = fit(item, state, swapped, dimensions);
   const box = sprite(kind);
   return (
     <G

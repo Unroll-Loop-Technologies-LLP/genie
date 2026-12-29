@@ -1,3 +1,6 @@
+import { wardrobeOrders } from './purchaseWardrobe';
+import { AvatarProvider, useProfile } from './AvatarContext';
+import { ProfileEditor } from './AvatarProfile';
 import { Studio, modes, type Mode } from './Studio';
 import { Accessories, useAccessories } from './Accessories';
 import { PieceCard } from './Piece';
@@ -74,6 +77,14 @@ const groups = Object.keys(slots) as Slot[];
 const labels = { top: 'Tops', bottom: 'Bottoms', dress: 'Dresses & sets', shoe: 'Shoes' };
 const base: Outfit = { mode: 'dress', top: 'blue', bottom: 'trouser', dress: 'teal', shoe: 'gold' };
 export function Wardrobe() {
+  return (
+    <AvatarProvider>
+      <FittingRoom />
+    </AvatarProvider>
+  );
+}
+function FittingRoom() {
+  const { dimensions } = useProfile();
   const { d, go, r, change, scrollTop } = useGenie();
   const [event, choose] = useState(d.events.find((e) => e.id === r.arg) || d.events[0]);
   const [rear, turn] = useState(false);
@@ -81,6 +92,8 @@ export function Wardrobe() {
   const { width, fontScale } = useWindowDimensions();
   const compact = width / fontScale < 375;
   const accessories = useAccessories(event?.id || '', r.arg);
+  const purchases = wardrobeOrders(d);
+  const [orders, showOrders] = useState(r.arg === 'purchases');
   const clothes = d.items.filter((i) => i.kind === 'Clothing' && owned(i));
   function restoreLayers(id: string): Layers {
     const saved = d.looks.find((l) => l.event === id)?.layers || {};
@@ -92,15 +105,17 @@ export function Wardrobe() {
   }
   const [layers, wearLayers] = useState<Layers>(() =>
     clothes.some((i) => i.id === r.arg && !i.style && available(i) && !away(d, i.id))
-      ? { Top: { id: r.arg, x: 0, y: 0, scale: 1 } }
+      ? { [byId(d, r.arg).garment ?? 'Top']: { id: r.arg, x: 0, y: 0, scale: 1 } }
       : restoreLayers(event?.id || ''),
   );
   const [view, tab] = useState(
-    accessories.requested
-      ? 'Accessories'
-      : Object.keys(layers).length && !clothes.some((i) => i.id === r.arg && i.style)
-        ? 'My clothes'
-        : 'Try on',
+    r.arg === 'purchases'
+      ? 'My clothes'
+      : accessories.requested
+        ? 'Accessories'
+        : Object.keys(layers).length && !clothes.some((i) => i.id === r.arg && i.style)
+          ? 'My clothes'
+          : 'Try on',
   );
   const [personal, makePersonal] = useState(
     view === 'My clothes' || (view === 'Accessories' && !!Object.keys(layers).length),
@@ -242,6 +257,33 @@ export function Wardrobe() {
           </Tap>
         ))}
       </View>
+      {view === 'My clothes' && (
+        <>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Chip
+              title={'From purchases · ' + purchases.reduce((sum, [, items]) => sum + items.length, 0)}
+              on={orders}
+              run={() => showOrders(!orders)}
+            />
+            <Chip title="Import a receipt" run={() => go('Import')} />
+          </View>
+          {orders && (
+            <>
+              <Copy>
+                {purchases.length
+                  ? 'Confirm suggested locations before trying items on. Add a clothing photo to preview your own item.'
+                  : 'Import a receipt to see clothes, shoes and accessories grouped here.'}
+              </Copy>
+              {purchases.map(([title, items]) => (
+                <Section key={title} title={title.toUpperCase()}>
+                  <Items items={items} />
+                </Section>
+              ))}
+            </>
+          )}
+        </>
+      )}
+      {view !== 'Saved looks' && !(view === 'My clothes' && orders) && <ProfileEditor />}
       {view === 'Accessories' ? (
         <Accessories
           selection={accessories}
@@ -252,7 +294,7 @@ export function Wardrobe() {
           save={save}
           openOutfit={() => switchTab(manual ? 'My clothes' : 'Try on')}
         >
-          {manual ? photoLayers(d, layers) : null}
+          {manual ? photoLayers(d, layers, dimensions) : null}
         </Accessories>
       ) : null}
       {view === 'Accessories' ? null : view === 'My clothes' ? (
@@ -358,7 +400,6 @@ export function Wardrobe() {
                     ]}
                     {...pan.panHandlers}
                   >
-                    <Text style={[s.tag, { position: 'absolute', top: 16, left: 12 }]}>2D</Text>
                     <Animated.View style={{ opacity: fade }} pointerEvents="none">
                       <Avatar
                         state={look}

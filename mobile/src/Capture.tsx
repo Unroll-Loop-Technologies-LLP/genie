@@ -1,3 +1,9 @@
+import { garments, fashion, wardrobeGroup, wardrobeOrders } from './purchaseWardrobe';
+import { kinds } from './wearables';
+import { types } from './model';
+import { ReceiptScanner } from './ReceiptScanner';
+import { Inbox } from './Inbox';
+import { parseReceipt, suggest, norm, type Discovery } from './discovery';
 import { useState } from 'react';
 import { View, Text, Platform } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -88,7 +94,7 @@ function Speech() {
         ].map((x) => (
           <Chip key={x} title={x} run={() => set(x)} />
         ))}
-        <Button title="Ask AI" run={() => ask(q)} />
+        <Button title="Ask Genie" run={() => ask(q)} />
       </Card>
     </>
   );
@@ -102,8 +108,33 @@ function Import() {
     [deadline, until] = useState('');
   const [lines, edit] = useState<Item[]>([]),
     [skip, omit] = useState<string[]>([]);
+  const [origin, setOrigin] = useState<Discovery>();
+  const [paste, pasteText] = useState('');
+  const [bought, buy] = useState('');
+  const [detail, describe] = useState('');
+  function populate(hit: Discovery) {
+    setOrigin(hit);
+    via(hit.source);
+    setRef(hit.reference);
+    until(hit.deadline);
+    buy(hit.day);
+    write(hit.lines.map((l) => [l.name, l.price, l.amount].join(' | ')).join('\n'));
+    describe(
+      hit.lines.length
+        ? hit.lines.length + ' product lines found. Check names, quantities and prices.'
+        : 'No priced products found. Add the missing lines or edit the original text.',
+    );
+  }
+  function extract(text: string) {
+    pasteText(text);
+    const hit = parseReceipt(text);
+    populate(hit);
+  }
   const key = lower(source) + '/' + lower(ref);
-  const seen = d.receipts.some((e) => e.key === key);
+  const seen =
+    d.receipts.some((e) => e.key === key || (!!origin?.key && e.key === origin.key)) ||
+    (!!ref.trim() &&
+      d.items.some((i) => norm(i.source) === norm(source) && lower(i.receipt) === lower(ref)));
   async function file() {
     try {
       const result = await getDocumentAsync({
@@ -114,14 +145,28 @@ function Import() {
       const asset = result.assets[0];
       if (!asset.size || asset.size > 100000) return notice('Choose a text bill smaller than 100 KB');
       const text = Platform.OS === 'web' ? await asset.file!.text() : await new File(asset.uri).text();
-      write(text);
-      setRef(asset.name);
+      if (asset.name.toLowerCase().endsWith('.csv')) {
+        populate({ ...parseReceipt(''), reference: asset.name });
+        write(text);
+        pasteText('');
+      } else {
+        const hit = parseReceipt(text);
+        if (hit.lines.length) {
+          populate({ ...hit, reference: hit.reference || asset.name });
+          pasteText(text);
+        } else {
+          populate({ ...parseReceipt(''), reference: asset.name });
+          write(text);
+          pasteText(text);
+        }
+      }
     } catch {
       notice('Paste the purchase lines below instead');
     }
   }
   const preview = () => {
     if (seen) return notice('Already imported. Check Purchases.');
+    if (!validDate(bought)) return notice('Enter the purchase date as YYYY-MM-DD');
     if (!validDate(deadline)) return notice('Enter the return date as YYYY-MM-DD');
     if (!body.trim() || !ref.trim()) return notice('Enter a receipt reference and at least one line');
     const rows = body
@@ -129,14 +174,18 @@ function Import() {
       .filter((s) => s.trim())
       .slice(0, 100)
       .map((line) => {
-        const [name, price] = line.split(/[|,]/).map((s) => s.trim());
-        const room = /kitchen|bottle|lunch|steel|spoon|cup|jar/i.test(name)
-          ? 'Kitchen'
-          : /lamp|charger|mouse|laptop/i.test(name)
-            ? 'Office'
-            : 'Bedroom';
+        const [name, price, amount] = line
+          .split(line.includes('|') ? '|' : /,(?!\d{3}(?:,|$))/)
+          .map((s) => s.trim());
+        const { room, shelf, kind, garment, wearType } = suggest(d, name);
         return create(name, {
-          room: d.rooms.includes(room) ? room : d.rooms[0],
+          room,
+          shelf,
+          kind,
+          garment,
+          wearType,
+          bought,
+          amount: amount || '',
           price: price || '',
           source,
           receipt: ref.trim(),
@@ -148,7 +197,11 @@ function Import() {
     edit(rows);
     omit(
       rows
-        .filter((row) => d.items.some((i) => owned(i) && lower(i.name) === lower(row.name)))
+        .filter(
+          (row, n) =>
+            rows.slice(0, n).some((prev) => norm(prev.name) === norm(row.name)) ||
+            d.items.some((i) => owned(i) && norm(i.name) === norm(row.name)),
+        )
         .map((i) => i.id),
     );
   };
@@ -171,18 +224,62 @@ function Import() {
                   on={!skipped}
                   run={() => omit(skipped ? skip.filter((id) => id !== line.id) : [...skip, line.id])}
                 />
-                {d.items.some((i) => owned(i) && lower(i.name) === lower(line.name)) && (
+                {d.items.some((i) => owned(i) && norm(i.name) === norm(line.name)) && (
                   <Text style={s.label}>Possible duplicate</Text>
                 )}
               </View>
-              <Field label={'Item ' + (n + 1)} value={line.name} set={(name) => patch({ name })} />
+              <Field
+                label={'Item ' + (n + 1)}
+                value={line.name}
+                set={(name) => {
+                  const { kind, garment, wearType, room, shelf } = suggest(d, name);
+                  patch({ name, kind, garment, wearType, room, shelf });
+                }}
+              />
               <Field label="Price" value={line.price} set={(price) => patch({ price })} />
-              <Choices values={d.rooms} value={line.room} set={(room) => patch({ room })} />
+              <Field label="Quantity" value={line.amount} set={(amount) => patch({ amount })} />
+              <Copy>
+                {wardrobeGroup(line) ? 'Wardrobe · ' + wardrobeGroup(line) : line.kind} ·{' '}
+                {suggest(d, line.name).reason}
+              </Copy>
+              <Choices
+                values={types}
+                value={line.kind}
+                set={(kind) =>
+                  patch({
+                    kind,
+                    garment: kind === 'Clothing' ? (fashion(line.name)?.garment ?? 'Extra') : undefined,
+                    wearType:
+                      kind === 'Accessory' ? (fashion(line.name)?.wearType ?? 'Other') : undefined,
+                  })
+                }
+              />
+              {line.kind === 'Clothing' && (
+                <Choices
+                  values={garments}
+                  value={line.garment ?? 'Extra'}
+                  set={(garment) => patch({ garment })}
+                />
+              )}
+              {line.kind === 'Accessory' && (
+                <Choices
+                  values={kinds}
+                  value={line.wearType ?? 'Other'}
+                  set={(wearType) => patch({ wearType })}
+                />
+              )}
+              <Text style={s.label}>Suggested location</Text>
+              <Choices values={d.rooms} value={line.room} set={(room) => patch({ room, shelf: '' })} />
+              <Field label="Shelf or container" value={line.shelf} set={(shelf) => patch({ shelf })} />
             </Card>
           );
         })}
         <Button
-          title={'Import ' + (lines.length - skip.length) + ' items'}
+          title={
+            'Import ' +
+            (lines.length - skip.length) +
+            (lines.length - skip.length === 1 ? ' item' : ' items')
+          }
           run={() => {
             const selected = lines.filter((l) => !skip.includes(l.id));
             if (!selected.length || selected.some((l) => !l.name.trim()) || seen)
@@ -190,6 +287,7 @@ function Import() {
             change('Imported ' + ref, (x) => {
               x.items.unshift(...selected);
               x.receipts.push({ key, name: ref, day: date() });
+              if (origin?.key) x.receipts.push({ key: origin.key, name: ref, day: date() });
             });
             edit([]);
             write('');
@@ -203,12 +301,23 @@ function Import() {
   return (
     <>
       <Header title="Import purchases" />
+      <Inbox
+        review={(hit) => {
+          populate(hit);
+          pasteText('');
+        }}
+      />
       <Card>
         <Heading>Choose a source</Heading>
         <Choices
           values={['Shop bill', 'Online order', 'Gmail sample', 'Outlook sample']}
           value={source}
           set={(v) => {
+            setOrigin(undefined);
+            describe('');
+            pasteText('');
+            buy('');
+            until('');
             via(v);
             if (v.endsWith('sample')) {
               write(sample);
@@ -221,15 +330,30 @@ function Import() {
         />
         <Copy>
           {source.endsWith('sample')
-            ? 'Sample receipt only. Mailbox access needs provider sign-in and a sync service.'
-            : 'Paste a bill or choose a TXT or CSV file. For a screenshot, use Photo and enter the details.'}
+            ? 'Example only. This does not read your mailbox.'
+            : 'Choose a file or paste a receipt to extract product lines.'}
         </Copy>
         <View style={wrap}>
           <Button quiet icon="upload" title="Choose file" run={file} />
           <Button quiet title="Photo" run={() => go('Photo')} />
         </View>
+        <ReceiptScanner receive={extract} />
+        <Field
+          label="Original bill text"
+          hint="Paste receipt text, including totals"
+          multi
+          value={paste}
+          set={pasteText}
+        />
+        {!!paste.trim() && <Button quiet title="Extract products" run={() => extract(paste)} />}
+        {!!detail && (
+          <Copy>
+            {source} · {detail}
+          </Copy>
+        )}
         <Field label="Receipt reference" hint="Invoice or order number" value={ref} set={setRef} />
         <Field label="Items · one per line, up to 100" value={body} set={write} multi hint={sample} />
+        <Field label="Purchased on (optional)" hint="YYYY-MM-DD" value={bought} set={buy} />
         <Field label="Return by (optional)" hint="YYYY-MM-DD" value={deadline} set={until} />
         {seen && <Copy warm>This receipt was already imported.</Copy>}
         <Button title="Review lines" run={preview} />
@@ -248,7 +372,11 @@ export function Capture() {
     return (
       <>
         <Header subtitle={queue.length + ' locations to verify'} />
-        {queue.length > 1 && (
+        {wardrobeOrders(d).length > 0 && (
+          <Button quiet title="View wardrobe purchases" run={() => go('Wardrobe', '', 'purchases')} />
+        )}
+
+        {queue.length > 1 && queue.every((i) => !!i.room) && (
           <Button
             title="Confirm all suggested rooms"
             run={() =>
@@ -270,8 +398,9 @@ export function Capture() {
             <Heading>{i.name}</Heading>
             <Copy>
               {i.source} · {i.receipt}
+              {wardrobeGroup(i) ? ' · ' + wardrobeGroup(i) : ''}
             </Copy>
-            <Text style={s.small}>Suggested location</Text>
+            <Text style={s.small}>Suggested location{i.shelf ? ' · ' + i.shelf : ''}</Text>
             <Choices
               values={d.rooms}
               value={i.room}
@@ -281,10 +410,14 @@ export function Capture() {
                 })
               }
             />
-            <Button
-              title={'Confirm ' + i.room}
-              run={() => change('Located ' + i.name, (x) => move(byId(x, i.id), i.room, i.shelf))}
-            />
+            {i.room ? (
+              <Button
+                title={'Confirm ' + i.room}
+                run={() => change('Located ' + i.name, (x) => move(byId(x, i.id), i.room, i.shelf))}
+              />
+            ) : (
+              <Copy>Choose a room before confirming.</Copy>
+            )}
             <Button quiet title="Edit item & shelf" run={() => go('Edit', i.id)} />
           </Card>
         ))}

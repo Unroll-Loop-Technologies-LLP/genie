@@ -11,14 +11,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Svg, {
-  Defs,
-  LinearGradient as Gradient,
-  Path,
-  RadialGradient,
-  Rect,
-  Stop,
-} from 'react-native-svg';
+import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { symbols, type SymbolName } from './symbols';
 
@@ -199,7 +192,11 @@ export function Row({
   onPress: () => void;
 }) {
   return (
-    <Tap label={title} onPress={onPress} style={[s.row, index > 0 && s.divider, { paddingVertical: 12 }]}>
+    <Tap
+      label={title}
+      onPress={onPress}
+      style={[s.row, index > 0 && s.divider, { paddingVertical: 12 }]}
+    >
       <Badge name={icon} tone={tone} size={18} box={32} />
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={s.title}>{title}</Text>
@@ -346,145 +343,5 @@ export function Backdrop() {
       />
       <Mist tint={c.amber} style={{ width: 390, height: 390, bottom: 13, left: -51, opacity: 0.16 }} />
     </View>
-  );
-}
-export const tabs = ['Home', 'Spaces', 'Add', 'Ask AI', 'Profile'] as const;
-export type Tab = (typeof tabs)[number];
-function DockButton({
-  index,
-  active,
-  focus,
-  setFocus,
-  onPress,
-}: {
-  index: number;
-  active: boolean;
-  focus: number;
-  setFocus: (i: number) => void;
-  onPress: () => void;
-}) {
-  const motion = useContext(Motion);
-  const v = useRef(new Animated.Value(0)).current;
-  const distance = focus < 0 ? 5 : Math.abs(focus - index);
-  useEffect(() => {
-    const a = Animated.spring(v, {
-      toValue: !motion ? 0 : distance === 0 ? 1 : distance === 1 ? 0.45 : 0,
-      useNativeDriver: driver,
-      speed: 30,
-      bounciness: 4,
-    });
-    a.start();
-    return () => a.stop();
-  }, [distance, motion, v]);
-  const name: SymbolName = (
-    [
-      active ? 'home-fill' : 'home',
-      active ? 'grid_view-fill' : 'grid_view',
-      'add',
-      active ? 'auto_awesome-fill' : 'auto_awesome',
-      'person',
-    ] as const
-  )[index];
-  return (
-    <Pressable
-      accessibilityLabel={tabs[index]}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      onHoverIn={() => setFocus(index)}
-      onHoverOut={() => setFocus(-1)}
-      onPressIn={() => setFocus(index)}
-      onPressOut={() => setFocus(-1)}
-      onPress={onPress}
-      style={[s.center, { flex: 1, height: 56, top: [10, 0, -6, 0, 10][index] }]}
-    >
-      <Animated.View
-        style={[
-          s.center,
-          {
-            width: 44,
-            height: 44,
-            transform: [
-              { translateY: Animated.multiply(v, -6) },
-              { scale: Animated.add(1, Animated.multiply(v, 0.26)) },
-            ],
-          },
-          index === 2 && {
-            backgroundColor: c.blue,
-            borderRadius: 22,
-            borderWidth: 1,
-            borderColor: c.white,
-            boxShadow: '0px 8px 18px rgba(0,82,132,.28)',
-          },
-        ]}
-      >
-        <Icon
-          name={name}
-          size={index === 2 || index === 0 ? 24 : 23}
-          color={index === 2 ? c.white : active ? c.blue : c.slate}
-        />
-        {active && (
-          <View
-            style={{
-              position: 'absolute',
-              bottom: 0,
-              width: 32,
-              height: 4,
-              borderRadius: 4,
-              backgroundColor: c.blue,
-              boxShadow: '0px 0px 9px #00528477',
-              transform: [{ rotate: (index - 2) * 5 + 'deg' }],
-            }}
-          />
-        )}
-      </Animated.View>
-    </Pressable>
-  );
-}
-export function Dock({ active, select }: { active: Tab; select: (tab: Tab) => void }) {
-  const [focus, setFocus] = useState(-1);
-  return (
-    <Rise
-      n={-1}
-      style={{
-        position: 'absolute',
-        bottom: 0,
-        width: '100%',
-        height: 92,
-        justifyContent: 'center',
-        pointerEvents: 'box-none',
-      }}
-    >
-      <Svg
-        width="100%"
-        height={92}
-        style={StyleSheet.absoluteFill}
-        viewBox="0 0 430 92"
-        preserveAspectRatio="none"
-        pointerEvents="none"
-      >
-        <Defs>
-          <Gradient id="arch" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="white" stopOpacity={0.98} />
-            <Stop offset=".55" stopColor="#F4FAFF" stopOpacity={0.98} />
-            <Stop offset="1" stopColor={c.sky} stopOpacity={0.96} />
-          </Gradient>
-        </Defs>
-        <Path d="M0 31.3 Q215 -1.8 430 31.3 L430 88.3 Q215 57 0 88.3Z" fill="url(#arch)" />
-        <Path d="M0 31.3 Q215 -1.8 430 31.3" stroke="white" strokeWidth={1.5} fill="none" />
-        <Path d="M0 88.3 Q215 57 430 88.3" stroke={c.blue} strokeOpacity={0.14} fill="none" />
-      </Svg>
-      <View style={{ flexDirection: 'row', paddingHorizontal: 12 }}>
-        {tabs.map((tab, i) => (
-          <DockButton
-            key={tab}
-            index={i}
-            active={active === tab}
-            focus={focus}
-            setFocus={setFocus}
-            onPress={() => select(tab)}
-          />
-        ))}
-      </View>
-    </Rise>
   );
 }

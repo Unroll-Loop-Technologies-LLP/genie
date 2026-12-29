@@ -1,3 +1,4 @@
+import { garments, fashion } from './purchaseWardrobe';
 import { kinds, kindOf, placements, wearSizes } from './wearables';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { useState } from 'react';
@@ -290,11 +291,25 @@ export function Editor({ onAccessorySave }: { onAccessorySave?: (item?: Item) =>
             set={(kind) =>
               patch({
                 kind,
-                wearType: kind === 'Accessory' ? form.wearType || 'Watch' : undefined,
+                garment: kind === 'Clothing' ? (form.garment ?? fashion(form.name)?.garment) : undefined,
+                wearType:
+                  kind === 'Accessory'
+                    ? form.wearType || fashion(form.name)?.wearType || 'Watch'
+                    : undefined,
                 style: kind === 'Clothing' ? form.style : '',
               })
             }
           />
+        )}
+        {form.kind === 'Clothing' && !form.style && (
+          <>
+            <Text style={s.label}>Wardrobe category</Text>
+            <Choices
+              values={garments}
+              value={form.garment ?? fashion(form.name)?.garment ?? 'Extra'}
+              set={(garment) => patch({ garment })}
+            />
+          </>
         )}
         {form.kind === 'Accessory' && (
           <>

@@ -7,16 +7,20 @@ html = html.replace(/<script src="([^"]+)" defer><\/script>/, (_, src) => {
     .replace(/"(\/_expo\/static\/js\/web\/[^"]+\.js)"/g, (_, file) =>
       JSON.stringify('data:text/javascript;base64,' + fs.readFileSync(dir + file).toString('base64')),
     )
-    .replace(/"(\/assets\/[^"]+\.(ttf|png))"/g, (_, file, ext) =>
+    .replace(/"(\/assets\/[^"]+\.(ttf|png|webp))"/g, (_, file, ext) =>
       JSON.stringify(
         'data:' +
-          (ext === 'png' ? 'image/png' : 'font/ttf') +
+          (ext !== 'ttf' ? 'image/' + ext : 'font/ttf') +
           ';base64,' +
           fs.readFileSync(dir + file).toString('base64'),
       ),
     );
   // Escape opening tags too. Embedded WebGL HTML must not put the outer
   // HTML parser into its double-escaped script state.
-  return '<script>' + js.replace(/<(?=script|!--)/gi, '\\x3c').replace(/<\/script/gi, '<\\/script') + '</script>';
+  return (
+    '<script>' +
+    js.replace(/<(?=script|!--)/gi, '\\x3c').replace(/<\/script/gi, '<\\/script') +
+    '</script>'
+  );
 });
 fs.writeFileSync('../Genie-mobile-preview.html', html);

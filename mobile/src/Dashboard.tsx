@@ -127,7 +127,7 @@ export const sections = [
       ['mic', 'Voice & text', 'Speak'],
       ['add_a_photo', 'Photo', 'Photo'],
       ['receipt_long', 'Import a bill', 'Import'],
-      ['auto_awesome', 'Ask AI', 'Ask AI'],
+      ['auto_awesome', 'Ask Genie', 'Ask Genie'],
     ],
   ],
   [

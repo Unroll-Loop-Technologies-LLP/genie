@@ -1,32 +1,44 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { requireOptionalNativeModule } from 'expo';
+import { bridge, endpoint, forgetBridgeKeys, serialise } from './vaultBridge';
+import { digestStringAsync, CryptoDigestAlgorithm, CryptoEncoding } from 'expo-crypto';
 import { z } from 'zod';
 import { database, type Data } from './model';
 
 type Box = { iv: string; wrappedKey: string; ciphertext: string };
-type CryptoModule = {
+export type CryptoModule = {
   keys(): Promise<{ verifyKey: string; wrapKey: string }>;
   uuid(): string;
   envelope(key: string, xray: string, action: string, payload: string): Promise<string>;
   seal(aad: string, value: string): Promise<Box>;
   open(aad: string, box: string): Promise<string>;
+  wrapRecovery(publicKey: string, key: string): Promise<string>;
+  unwrapRecovery(wrapped: string): Promise<string>;
   pack(value: string): Promise<string>;
   unpack(value: string): Promise<string>;
 };
-const native = requireOptionalNativeModule<CryptoModule>('GenieVault');
+const native = bridge;
 const origin = process.env.EXPO_PUBLIC_API_BASE_URL?.trim().replace(/\/+$/, '');
 const server = process.env.EXPO_PUBLIC_API_PUBLIC_KEY?.trim();
-export const supported = !!(native && server && origin && /^https:\/\/[a-z0-9.-]+$/i.test(origin));
+const url = endpoint(origin);
+export const supported = !!(native && server && url);
+async function clearRecoveryKey() {
+  if (forgetBridgeKeys) return forgetBridgeKeys();
+  const store = require('expo-secure-store') as typeof import('expo-secure-store');
+  await store.deleteItemAsync(accountKey);
+}
+export const accountKey = 'genie.account.recovery.v1';
 const stateKey = 'genie.vault.v1';
 const identity = z.object({
   xray: z.uuid(),
   root: z.uuid(),
   origin: z.string(),
   registered: z.boolean(),
+  linked: z.boolean().optional(),
   version: z.number().int().nonnegative(),
 });
 const manifest = z.object({
   blocks: z.array(z.uuid()).max(360),
+  digests: z.array(z.string().length(44)).max(360).optional(),
   when: z.string(),
   count: z.number().int().nonnegative(),
 });
@@ -36,19 +48,76 @@ const record = z.object({
   box: z.object({ iv: z.string(), wrappedKey: z.string(), ciphertext: z.string() }),
 });
 let running = false;
+const reviews = new WeakMap<Data, { root: string; version: number }>();
+export async function isLinked() {
+  const raw = await AsyncStorage.getItem(stateKey);
+  return !!raw && !!identity.parse(JSON.parse(raw)).linked;
+}
+export async function confirmReview(data: Data) {
+  const accepted = reviews.get(data);
+  if (!accepted) return;
+  reviews.delete(data);
+  const state = identity.parse(JSON.parse((await AsyncStorage.getItem(stateKey)) ?? 'null'));
+  if (accepted.root !== state.root || state.version > accepted.version)
+    throw new SyncMessage('Please review the synced copy again.');
+  await AsyncStorage.setItem(stateKey, JSON.stringify({ ...state, version: accepted.version }));
+}
 
 export class SyncMessage extends Error {}
-type Operation = 'sync' | 'read' | 'remove';
-export async function syncVault(mode: Operation, data: Data): Promise<Data | undefined> {
-  if (!native || !origin || !supported || !server || running)
+type Operation = 'sync' | 'read' | 'remove' | 'account.link' | 'account.unlink';
+export class SyncConflict extends SyncMessage {}
+type VaultSession = {
+  crypto: CryptoModule;
+  state: z.infer<typeof identity>;
+  keys: Awaited<ReturnType<CryptoModule['keys']>>;
+  call: (action: string, params: object) => Promise<any>;
+  persist: () => Promise<void>;
+};
+export type RecoverySession = Pick<VaultSession, 'call' | 'keys' | 'crypto'>;
+export function withAccount<T>(fn: (session: RecoverySession) => Promise<T>) {
+  return withVault('account', async (session) => {
+    if (!session.state.linked) throw new SyncMessage('Connect your Google account first.');
+    return fn(session);
+  });
+}
+export function googleClientId() {
+  return withVault('account.config', async ({ call }) => {
+    const result = await call('account.config', {});
+    return z
+      .string()
+      .regex(/^\d+-[a-z0-9-]+\.apps\.googleusercontent\.com$/i)
+      .parse(result.clientId);
+  });
+}
+export function askModel(question: string) {
+  return withVault('genie.interpret', async ({ call }) => call('genie.interpret', { question }));
+}
+function withVault<T>(
+  mode: Operation | 'account' | 'account.config' | 'genie.interpret',
+  fn: (session: VaultSession) => Promise<T>,
+): Promise<T> {
+  return serialise(() => performRequest(mode, fn));
+}
+async function performRequest<T>(
+  mode: Operation | 'account' | 'account.config' | 'genie.interpret',
+  fn: (session: VaultSession) => Promise<T>,
+): Promise<T> {
+  if (!native || !origin || !url || !supported || !server || running)
     throw new SyncMessage('Sync unavailable or already running.');
   const crypto = native,
     publicKey = server;
   running = true;
   try {
     const raw = await AsyncStorage.getItem(stateKey);
-    if (!raw && mode !== 'sync') throw new SyncMessage('No synced copy on this device.');
-    const state = raw
+    if (
+      !raw &&
+      mode !== 'sync' &&
+      mode !== 'account.link' &&
+      mode !== 'account.config' &&
+      mode !== 'genie.interpret'
+    )
+      throw new SyncMessage('No synced copy on this device.');
+    const state: z.infer<typeof identity> = raw
       ? identity.parse(JSON.parse(raw))
       : { xray: crypto.uuid(), root: crypto.uuid(), origin, registered: false, version: 0 };
     if (state.origin !== origin)
@@ -68,7 +137,7 @@ export async function syncVault(mode: Operation, data: Data): Promise<Data | und
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 25000);
         try {
-          const response = await fetch(origin + '/api/', {
+          const response = await fetch(url!, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body,
@@ -86,10 +155,31 @@ export async function syncVault(mode: Operation, data: Data): Promise<Data | und
           }
           if (read && response.status === 404 && result.error === 'not_found') return undefined;
           if (action === 'device.register' && result.error === 'already_registered') return;
+          if (result.error === 'sign_in_required') {
+            state.linked = false;
+            await persist();
+            throw new SyncMessage('Reconnect this device to Google.');
+          }
+          if (result.error === 'pair_expired')
+            throw new SyncMessage('This pairing request expired or was used. Start again.');
+          if (result.error === 'approval_required')
+            throw new SyncMessage('Unlock this backup before managing it.');
+          if (result.error === 'copy_changed' || result.error === 'upload_invalid')
+            throw new SyncMessage('Backup changed or upload incomplete. Refresh and try again.');
+          if (result.error === 'invalid_google_token')
+            throw new SyncMessage('Could not verify Google sign-in. Sign in again.');
+          if (result.error === 'account_mismatch')
+            throw new SyncMessage('A different account is linked. Disconnect it first.');
+          if (result.error === 'sign_in_disabled')
+            throw new SyncMessage('Google sign-in is not configured on this server.');
+          if (result.error === 'ai_disabled' || result.error === 'ai_unavailable')
+            throw new SyncMessage('Language model unavailable. Local search is still available.');
+          if (result.error === 'ai_limit')
+            throw new SyncMessage('Daily model limit reached. You can still search locally.');
           if (response.status === 429)
             throw new SyncMessage('Sync limit reached. Try again in a minute.');
           if (response.status === 409)
-            throw new SyncMessage('The cloud copy changed. Review it before syncing again.');
+            throw new SyncConflict('The cloud copy changed. Review it before syncing again.');
           if (response.status === 401)
             throw new SyncMessage('Device verification failed. Check the date and time.');
           throw new SyncMessage('Sync service unavailable (' + response.status + ').');
@@ -104,6 +194,25 @@ export async function syncVault(mode: Operation, data: Data): Promise<Data | und
       await call('device.register', keys);
       state.registered = true;
       await persist();
+    }
+    return await fn({ crypto, state, keys, call, persist });
+  } finally {
+    running = false;
+  }
+}
+
+export async function syncVault(
+  mode: Operation,
+  data: Data,
+  idToken?: string,
+): Promise<Data | undefined> {
+  return withVault(mode, async ({ crypto, state, call, persist }) => {
+    if (mode === 'account.link' || mode === 'account.unlink') {
+      await call(mode, mode === 'account.link' ? { idToken } : {});
+      state.linked = mode === 'account.link';
+      await persist();
+      if (!state.linked) await clearRecoveryKey();
+      return;
     }
     const aad = (id: string, version: number) =>
       JSON.stringify(['genie-box-v1', state.xray, id, version]);
@@ -124,7 +233,7 @@ export async function syncVault(mode: Operation, data: Data): Promise<Data | und
     const previous = head ? manifest.parse(head.value) : undefined;
     const version = head?.version ?? 0;
     if (version < state.version)
-      throw new SyncMessage('The cloud copy is older than the verified version.');
+      throw new SyncConflict('The cloud copy is older than the verified version.');
     const retrieve = async (blocks: string[]) => {
       const parts = [];
       for (const id of blocks) {
@@ -141,39 +250,64 @@ export async function syncVault(mode: Operation, data: Data): Promise<Data | und
       }
     };
     if (mode === 'remove') {
+      if (version !== state.version) throw new SyncConflict('Review the newer copy before removing it.');
       if (head) await call('object.delete', { id: state.root, version });
       if (previous) await erase(previous.blocks);
       await call('device.revoke', {});
       await AsyncStorage.removeItem(stateKey);
+      await clearRecoveryKey();
+
       return;
     }
     if (mode === 'read') {
       if (!previous) throw new SyncMessage('No synced copy on this device.');
       const restored = database.parse(JSON.parse(await retrieve(previous.blocks)));
-      state.version = version;
-      await persist();
+      // Reading a newer snapshot must never authorize replacing it automatically.
+      reviews.set(restored, { root: state.root, version });
       return restored;
     }
     if (version !== state.version)
-      throw new SyncMessage('A newer copy exists. Use Review synced copy first.');
+      throw new SyncConflict('A newer copy exists. Review it before continuing.');
     const json = JSON.stringify(data);
+    if (new TextEncoder().encode(json).length > 8000000)
+      throw new SyncConflict('Collection exceeds the 8 MB sync limit. Export a recovery file instead.');
     const packed = await crypto.pack(json);
     const parts = packed.match(/.{1,30000}/g) ?? [];
     if (!parts.length || parts.length > 360)
-      throw new SyncMessage('This collection is too large to sync.');
+      throw new SyncConflict('This collection is too large to sync. Export a recovery file instead.');
     // New immutable blocks first. Publish the pointer only after round-trip verification.
     const blocks: string[] = [];
-    for (const part of parts) {
+    const digests: string[] = [];
+    // Hash only inside the encrypted manifest. Never send plaintext fingerprints to D1.
+    for (const [n, part] of parts.entries()) {
+      const digest = await digestStringAsync(CryptoDigestAlgorithm.SHA256, part, {
+        encoding: CryptoEncoding.BASE64,
+      });
+      digests.push(digest);
+      if (previous?.digests?.[n] === digest && previous.blocks[n]) {
+        blocks.push(previous.blocks[n]);
+        continue;
+      }
       const id = crypto.uuid();
       await put(id, 0, part);
       blocks.push(id);
     }
+
+    if (
+      previous &&
+      previous.blocks.length === blocks.length &&
+      blocks.every((id, n) => previous.blocks[n] === id)
+    )
+      return;
     if ((await retrieve(blocks)) !== json) throw new Error('Round trip failed');
-    await put(state.root, version, { blocks, when: new Date().toISOString(), count: data.items.length });
+    await put(state.root, version, {
+      blocks,
+      digests,
+      when: new Date().toISOString(),
+      count: data.items.length,
+    });
     state.version = version + 1;
     await persist();
-    if (previous) await erase(previous.blocks);
-  } finally {
-    running = false;
-  }
+    if (previous) await erase(previous.blocks.filter((id) => !blocks.includes(id)));
+  });
 }

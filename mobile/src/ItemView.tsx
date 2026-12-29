@@ -1,3 +1,4 @@
+import { replacement } from './discovery';
 import { hasPiece, PieceImage } from './Piece';
 import { useContext, useRef } from 'react';
 import { useWindowDimensions, Animated, Image, Pressable, Text, View } from 'react-native';
@@ -437,20 +438,7 @@ export function ItemView() {
                     const id = uid();
                     change('Replaced ' + i.name, (x) => {
                       Object.assign(byId(x, i.id), { state: 'Replaced', shared: false });
-                      x.items.unshift({
-                        ...i,
-                        id,
-                        state: 'Owned',
-                        verified: false,
-                        previous: i.id,
-                        serial: '',
-                        barcode: '',
-                        updated: date(),
-                        claim: false,
-                        photo: undefined,
-                        returnBy: '',
-                        warranty: '',
-                      });
+                      x.items.unshift({...replacement(i),id});
                     });
                     go('Details', id);
                   }}

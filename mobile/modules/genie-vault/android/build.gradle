@@ -5,4 +5,8 @@ plugins {
 group = 'expo.modules.genievault'
 version = '1.0.0'
 android { namespace "expo.modules.genievault" }
-dependencies { implementation 'org.bitbucket.b_c:jose4j:0.9.7' }
+dependencies {
+  implementation 'org.bitbucket.b_c:jose4j:0.9.7'
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
+  implementation 'com.google.mlkit:text-recognition-devanagari:16.0.1'
+}

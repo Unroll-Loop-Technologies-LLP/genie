@@ -8,7 +8,7 @@ import type { SymbolName } from './symbols';
 export type Page =
   | 'Home'
   | 'All features'
-  | 'Ask AI'
+  | 'Ask Genie'
   | 'Profile'
   | 'Add'
   | 'Scan'

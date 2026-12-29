@@ -1,3 +1,4 @@
+import { useProfile } from './AvatarContext';
 import type { Selection } from './Accessories';
 import { hasPiece, PieceCard } from './Piece';
 import { useState } from 'react';
@@ -30,7 +31,7 @@ export function personalOutfit(d: Data, layers: Layers): Outfit {
     shoe: sample('Shoes') || 'white',
   };
 }
-export function photoLayers(d: Data, layers: Layers) {
+export function photoLayers(d: Data, layers: Layers, dimensions: number[]) {
   const unit = 895 / 330;
   return (['Bottom', 'Top', 'Dress', 'Shoes', 'Extra'] as Slot[]).map((k) => {
     const l = layers[k];
@@ -38,13 +39,22 @@ export function photoLayers(d: Data, layers: Layers) {
     const uri = byId(d, l.id)?.photo;
     if (!uri) return null;
     const [x, y, w, h] = positions[k];
+    const [shoulder, waist, hip] = dimensions;
+    const stretch =
+      k === 'Shoes'
+        ? 1
+        : k === 'Top'
+          ? Math.max(shoulder, waist)
+          : k === 'Dress'
+            ? Math.max(shoulder, hip, waist)
+            : hip;
     return (
       <Image
         key={k}
         href={{ uri }}
-        x={(x + l.x - 64.5 + (w * (1 - l.scale)) / 2) * unit}
+        x={(x + l.x - 64.5 + (w * (1 - l.scale)) / 2) * unit * stretch}
         y={60 + (y + l.y + (h * (1 - l.scale)) / 2) * unit}
-        width={w * l.scale * unit}
+        width={w * l.scale * unit * stretch}
         height={h * l.scale * unit}
         preserveAspectRatio="none"
       />
@@ -65,8 +75,9 @@ export function MyLook({
   wear: React.Dispatch<React.SetStateAction<Layers>>;
 }) {
   const { d, go, change } = useGenie();
+  const { dimensions } = useProfile();
   const own = d.items.filter((i) => i.kind === 'Clothing' && available(i) && !away(d, i.id));
-  const [slot, set] = useState<Slot>('Top');
+  const [slot, set] = useState<Slot>(() => (Object.keys(layers)[0] as Slot) ?? 'Top');
   const patch = (values: Partial<Layer>) =>
     wear((old) => ({ ...old, [slot]: { ...old[slot], ...values } }));
   const pick = (id: string) => {
@@ -80,7 +91,7 @@ export function MyLook({
             : slots.dress.includes(item.style)
               ? 'Dress'
               : 'Shoes'
-        : slot;
+        : (item.garment ?? slot);
     set(target);
     const next = { ...layers };
     for (const k of Object.keys(next) as Slot[]) if (next[k]?.id === id) delete next[k];
@@ -122,7 +133,7 @@ export function MyLook({
               swapped={accessories.swapped}
               state={personalOutfit(d, layers)}
             >
-              {photoLayers(d, layers)}
+              {photoLayers(d, layers, dimensions)}
             </Avatar>
           </View>
         </View>

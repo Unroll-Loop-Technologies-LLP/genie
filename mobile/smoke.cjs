@@ -13,7 +13,29 @@ async function run(b, flow) {
       err.push(m.text());
     }
   });
-  const db = () => p.evaluate(() => JSON.parse(localStorage.getItem('genie.inventory.v1')));
+  const db = (page = p) =>
+    page.evaluate(async () => {
+      const record = await new Promise((resolve, reject) => {
+        const open = indexedDB.open('genie-v2');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const req = open.result.transaction('vault').objectStore('vault').get('inventory');
+          req.onsuccess = () => {
+            open.result.close();
+            resolve(req.result);
+          };
+          req.onerror = () => reject(req.error);
+        };
+      });
+      if (record.key.extractable || localStorage.getItem('genie.inventory.v1'))
+        throw Error('Insecure migration');
+      const clear = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: record.iv },
+        record.key,
+        record.ciphertext,
+      );
+      return JSON.parse(new TextDecoder().decode(clear));
+    });
   const pause = (n = 210) => p.waitForTimeout(n),
     btn = (n) => p.getByRole('button', { name: n, exact: true }).first().click(),
     tap = (n) => p.getByText(n, { exact: true }).first().click(),
@@ -31,10 +53,74 @@ async function run(b, flow) {
     },
     body = async () => console.log((await p.locator('body').innerText()).slice(0, 650));
   try {
-    await p.goto('http://localhost:8081/', { timeout: 50000, waitUntil: 'domcontentloaded' });
+    await p.goto(process.env.GENIE_PREVIEW_URL || 'http://127.0.0.1:8081/', {
+      timeout: 50000,
+      waitUntil: 'domcontentloaded',
+    });
     await p.getByText('Good morning, Hades').waitFor({ timeout: 40000 });
 
     switch (flow) {
+      case 13: {
+        await next('Purchases');
+        await btn('Import a receipt');
+        await field('Original bill text').fill(
+          'Invoice #IN-1324\nCotton kurta set Rs 1200\nSteel Watch Rs 950\nCanvas shoes Rs 900\nShoe rack Rs 530\nTotal Rs 3580',
+        );
+        await btn('Extract products');
+        await btn('Review lines');
+        await pause();
+        await btn('Import 4 items');
+        await pause();
+        await btn('View wardrobe purchases');
+        await pause();
+        await wait('Cotton kurta set');
+        await wait('Steel Watch');
+        await wait('Canvas shoes');
+        assert.equal(await p.getByText('Shoe rack', { exact: true }).count(), 0);
+        const imported = (await db()).items.filter((i) => i.receipt === 'IN-1324');
+        assert.equal(imported.length, 4);
+        assert.equal(imported[0].garment, 'Dress');
+        assert.equal(imported[1].wearType, 'Watch');
+        assert.equal(imported[2].garment, 'Shoes');
+        assert.equal(imported[3].kind, 'Belonging');
+        assert.ok(imported.every((i) => !i.verified));
+        console.log('RECEIPT TO GROUPED WARDROBE PASS');
+        break;
+      }
+      case 12: {
+        await next('Purchases');
+        await btn('Import a receipt');
+        await field('Original bill text').fill(
+          'Order #IN-9362\nDate: 23/12/2026\nSteel spoon Qty 2 Rs 320.00\nTotal Rs 320.00',
+        );
+        await btn('Extract products');
+        assert.equal(await field('Receipt reference').inputValue(), 'IN-9362');
+        await btn('Review lines');
+        await pause();
+        assert.equal(await field('Item 1').inputValue(), 'Steel spoon');
+        await btn('Import 1 item');
+        await btn('Confirm Kitchen');
+        await pause();
+        const imported = (await db()).items.find((i) => i.receipt === 'IN-9362');
+        assert.ok(imported.verified && imported.amount === '2' && imported.room === 'Kitchen');
+        await btn('Ask Genie');
+        await field('Message').fill('Move my steel spoon to Office, drawer and remind me to check it');
+        await btn('Send message');
+        await wait('Review these changes');
+        assert.equal((await db()).items.find((i) => i.id === imported.id).room, 'Kitchen');
+        await btn('Confirm changes');
+        await pause();
+        const saved = await db();
+        assert.equal(saved.items.find((i) => i.id === imported.id).room, 'Office');
+        assert.ok(saved.tasks.includes('check Steel spoon'));
+        await btn('Undo');
+        await pause();
+        const undo = await db();
+        assert.equal(undo.items.find((i) => i.id === imported.id).room, 'Kitchen');
+        assert.ok(!undo.tasks.includes('check Steel spoon'));
+        console.log('BILL EXTRACTION, CONFIRMED MULTI-STEP ACTION & UNDO PASS');
+        break;
+      }
       case 0: {
         await next('Wardrobe');
         const piece = (name) => p.getByRole('button', { name, exact: true }).first();
@@ -151,11 +237,11 @@ async function run(b, flow) {
         await btn('Share item');
         await pause(200);
         await home();
-        await btn('Ask AI');
+        await btn('Ask Genie');
         await next('Sony A7 IV Kit');
         await pause(200);
         await home();
-        await btn('Ask AI');
+        await btn('Ask Genie');
         await btn('Adapter kahan hai?');
         await pause();
         await pause(200);
@@ -207,6 +293,87 @@ async function run(b, flow) {
         await btn('Saved looks');
         await wait('Linen shirt');
         console.log('Personal photos & outfit pass');
+        break;
+      }
+      case 10: {
+        const selected = async (name) =>
+          p
+            .locator('[aria-current="page"][aria-label="' + name + '"]')
+            .first()
+            .waitFor();
+        for (const name of ['Add', 'Profile', 'Ask Genie', 'Home']) {
+          await btn(name);
+          await selected(name);
+        }
+        await btn('Voice input');
+        await wait('Speak to Genie');
+        await wait('Use your keyboard microphone');
+        await field('Question').fill('Where is my camera?');
+        await btn('Ask Genie');
+        await wait('Where is my camera?');
+        await selected('Ask Genie');
+        await btn('Voice input');
+        await wait('Use your keyboard microphone');
+        await home();
+        await btn('Speak');
+        await wait('Speak to Genie');
+        console.log('FLOW TABS AND KEYBOARD DICTATION PASS');
+        break;
+      }
+      case 9: {
+        await next('Wardrobe');
+        await btn('Terracotta midi dress');
+        await btn('Black flats');
+        const visible = async (name) => {
+          const layer = p.locator('img[src*="/' + name + '.webp"]').first();
+          await layer.waitFor({ state: 'attached' });
+          await layer.evaluate((img) => img.decode());
+        };
+        await visible('Female-Regular-front-rust');
+        await visible('front-dress-black');
+        await btn('My clothes');
+        await btn('Black flats');
+        for (const name of [
+          'Female-Regular-front-green',
+          'Female-Regular-front-jean',
+          'front-pants-black',
+        ])
+          await visible(name);
+        await btn('Teal anarkali');
+        await visible('Female-Regular-front-teal');
+        await btn('Edit avatar');
+        await btn('Male');
+        await btn('Full');
+        const [picker] = await Promise.all([p.waitForEvent('filechooser'), btn('Choose face photo')]);
+        await picker.setFiles('assets/fitting/faceMale.webp');
+        await btn('Zoom out');
+        await btn('Left');
+        await btn('Apply avatar');
+        await visible('Male-Full-front-teal');
+        await wait('Male · Full · My face');
+        assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('genie.avatar.v1'))), {
+          sex: 'Male',
+          shape: 'Full',
+        });
+        assert.ok(!JSON.stringify(await db()).includes('data:image/jpeg'));
+        await btn('Try on');
+        await btn('3D');
+        const frame = p.frameLocator('iframe');
+        await frame.locator('[data-angle="90"]').click();
+        await frame.getByText('90°', { exact: true }).waitFor();
+        await btn('Edit avatar');
+        await btn('Remove photo');
+        await btn('Apply avatar');
+        await wait('Male · Full');
+        await btn('2D');
+        await btn('Separates');
+        await btn('Back');
+        await visible('Male-Full-back-blue');
+        await p.reload();
+        await wait('Good morning, Hades');
+        await next('Wardrobe');
+        await wait('Male · Full');
+        console.log('AVATAR, LAYERS AND LOCAL PORTRAIT PASS');
         break;
       }
       case 8: {
@@ -332,7 +499,7 @@ async function run(b, flow) {
         await choose('తెలుగు', 'Telugu');
         await p.reload();
         await wait('నమస్కారం, Hades');
-        await btn('Ask AI');
+        await btn('Ask Genie');
         await btn('పాలు');
         await wait('Milk');
         for (const [q, name] of [
@@ -354,16 +521,72 @@ async function run(b, flow) {
         console.log('LANGUAGES PASS', err.length);
         break;
       }
+      case 11: {
+        const legacy = await db();
+        legacy.language = 'తెలుగు';
+        legacy.items[0].shelf = 'Migration test';
+        const migrated = await b.newPage();
+        try {
+          await migrated.addInitScript((value) => {
+            if (!sessionStorage.getItem('seeded')) {
+              localStorage.setItem('genie.inventory.v1', value);
+              sessionStorage.setItem('seeded', '1');
+            }
+          }, JSON.stringify(legacy));
+          await migrated.goto(p.url());
+          await migrated.getByText('Good morning, Hades').waitFor();
+          assert.equal(await migrated.evaluate(() => localStorage.getItem('genie.inventory.v1')), null);
+          await migrated.reload();
+          await migrated.getByText('Good morning, Hades').waitFor();
+          assert.deepEqual(await db(migrated), legacy);
+          await migrated.evaluate(() => localStorage.setItem('genie.inventory.v1', '{broken'));
+          await migrated.reload();
+          await migrated.getByText(/Cannot read your local collection/).waitFor();
+          assert.equal(
+            await migrated.evaluate(() => localStorage.getItem('genie.inventory.v1')),
+            '{broken',
+          );
+          await migrated.evaluate(() => localStorage.removeItem('genie.inventory.v1'));
+          await migrated.getByRole('button', { name: 'Retry' }).click();
+          await migrated.getByText('Good morning, Hades').waitFor();
+          assert.deepEqual(await db(migrated), legacy);
+          console.log('MIGRATION, REOPEN AND INVALID SOURCE PRESERVATION PASS');
+        } finally {
+          await migrated.close();
+        }
+        break;
+      }
       case 5: {
+        const original = await db();
         await more('Privacy & backup');
-        const [download] = await Promise.all([p.waitForEvent('download'), btn('Export backup')]);
+        await btn('Export backup');
+        const code = await field('Recovery key').innerText();
+        const [download] = await Promise.all([
+          p.waitForEvent('download'),
+          btn('I saved my key · Export file'),
+        ]);
         const bytes = await require('fs').promises.readFile(await download.path());
         const records = JSON.parse(bytes.toString());
-        assert.equal(records.version, 1);
+        assert.equal(records.format, 'genie-recovery-v1');
+        assert(!records.items && !bytes.toString().includes(code));
+        await btn('Clear all & start empty');
+        await btn('Confirm · Clear all');
+        await pause();
+        assert.equal((await db()).items.length, 0);
+        await more('Privacy & backup');
         const [picker] = await Promise.all([p.waitForEvent('filechooser'), btn('Restore from file')]);
         await picker.setFiles({ name: 'sample.json', mimeType: 'application/json', buffer: bytes });
+        await field('Enter recovery key').fill('A'.repeat(43) + '=');
+        await btn('Unlock backup');
+        await wait('Wrong key or damaged backup. Nothing was replaced.');
+        await field('Enter recovery key').fill(code);
+        await btn('Unlock backup');
         await wait('Confirm · Restore backup');
-        console.log('VALIDATED BACKUP PREVIEW', records.items.length);
+        assert.equal((await db()).items.length, 0);
+        await btn('Confirm · Restore backup');
+        await wait('Good morning, Hades');
+        assert.deepEqual(await db(), original);
+        console.log('ENCRYPTED BACKUP, WRONG KEY AND RESTORE PASS');
         break;
       }
     }
@@ -378,7 +601,7 @@ async function run(b, flow) {
 (async () => {
   const b = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
   try {
-    for (let flow = 0; flow < 9; flow++) await run(b, flow);
+    for (let flow = 0; flow < 14; flow++) await run(b, flow);
   } finally {
     await b.close();
   }

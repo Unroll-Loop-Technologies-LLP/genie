@@ -23,6 +23,9 @@
       "bundler": "metro"
     },
     "plugins": [
+      ["expo-sqlite", {"useSQLCipher": true}],
+      ["expo-secure-store", {"configureAndroidBackup": false}],
+      ["expo-local-authentication", {"faceIDPermission": "Unlock your Genie inventory with Face ID."}],
       [
         "expo-camera",
         {

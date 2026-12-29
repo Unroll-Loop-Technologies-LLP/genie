@@ -12,3 +12,5 @@ dist-native/
 *.keystore
 *.p12
 *.apk
+
+/modules/genie-vault/android/build/
