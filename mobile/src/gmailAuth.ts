@@ -3,12 +3,13 @@ import { gmailScope, listPurchases, MailError } from './gmail';
 
 function reason(error: unknown, fallback: string) {
   if (error instanceof MailError || error instanceof SyncMessage) return error.message;
-  const code = (error as { code?: string | number })?.code;
-  const msg = (error as { message?: string })?.message;
-  if (code !== undefined && String(code)) {
-    return `${fallback} (code ${String(code)}${msg ? ': ' + msg.slice(0, 120) : ''})`;
-  }
-  return msg ? `${fallback} (${msg.slice(0, 140)})` : fallback;
+  // Native errors can contain account identifiers or URLs. Show support codes only.
+  const code = (error as { code?: unknown })?.code;
+  if (typeof code !== 'string' && typeof code !== 'number') return fallback;
+  const value = String(code);
+  return /^(?:-?\d{1,6}|[A-Z][A-Z_]{1,32})$/.test(value)
+    ? `${fallback} (code ${value})`
+    : fallback;
 }
 
 export async function scanGoogle(
@@ -16,7 +17,13 @@ export async function scanGoogle(
   signal: AbortSignal,
   progress: (i: number, n: number) => void,
 ) {
+  // Native Google calls can't be interrupted. Check again before each subsequent action.
+  const ensureActive = () => {
+    if (signal.aborted) throw new MailError('Scan stopped.');
+  };
+  ensureActive();
   if (!(await isLinked())) throw new MailError('First sign in with Google in Privacy & backup.');
+  ensureActive();
   const { GoogleSignin } =
     require('@react-native-google-signin/google-signin') as typeof import('@react-native-google-signin/google-signin');
   let webClientId: string;
@@ -25,6 +32,7 @@ export async function scanGoogle(
   } catch (error) {
     throw new MailError(reason(error, 'Could not load Google configuration from the backend.'));
   }
+  ensureActive();
   GoogleSignin.configure({ webClientId });
 
   let session;
@@ -33,6 +41,7 @@ export async function scanGoogle(
   } catch (error) {
     throw new MailError(reason(error, 'Google session check failed. Sign in again from Privacy & backup.'));
   }
+  ensureActive();
   if (session.type !== 'success') {
     throw new MailError('Sign in to Google again from Privacy & backup.');
   }
@@ -51,26 +60,28 @@ export async function scanGoogle(
     }
   }
 
-  if (signal.aborted) throw Error();
+  ensureActive();
   let tokens;
   try {
     tokens = await GoogleSignin.getTokens();
   } catch (error) {
     throw new MailError(reason(error, 'Could not retrieve Google access token.'));
   }
+  ensureActive();
   const { idToken, accessToken } = tokens;
   if (!idToken || !accessToken) throw new MailError('Sign in to Google again.');
 
   // The device-account link must still agree with the selected Google account.
   try {
     await withAccount(async ({ call }) => {
+      ensureActive();
       await call('account.link', { idToken });
     });
   } catch (error) {
     throw new MailError(reason(error, 'Could not verify Google account link with the Genie backend.'));
   }
 
-  if (signal.aborted) throw Error();
+  ensureActive();
   try {
     return await listPurchases(accessToken, page, signal, progress);
   } catch (error) {

@@ -37,6 +37,7 @@ export function Inbox({ review }: { review: (h: Discovery) => void }) {
     active.current = controller;
     const limit = setTimeout(() => controller.abort(), 120000);
     wait(true);
+    results(undefined);
     show('Waiting for Google…');
     choose('');
     try {

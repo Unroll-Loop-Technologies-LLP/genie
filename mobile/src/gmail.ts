@@ -70,6 +70,18 @@ export function purchaseFromMail(mail: Mail): Discovery | undefined {
     /cancelled|canceled|failed|offer|payment declined|delivery attempt|undelivered/i.test(subject)
   )
     return;
+  // A future or unsuccessful event is not an inventory change. In particular, never
+  // offer "refund not processed" as a completed refund for the user to confirm.
+  if (
+    /\b(?:refund|return|replacement|exchange|delivered)\b/i.test(subject) &&
+    /\b(?:not|never|unable|declined|denied|rejected|unsuccessful|wasn't|hasn't|couldn't)\b/i.test(subject)
+  )
+    return;
+  if (
+    /\b(?:processed|credited|issued|completed|received|delivered|picked up|collected)\b/i.test(subject) &&
+    /\b(?:will be|to be|expected|pending|awaiting)\b/i.test(subject)
+  )
+    return;
   const text = bodyOf(mail.payload).split(
     /(?:you might also like|frequently bought together|customers also bought|recommended for you|other products you may like|shop more|similar products)/i,
     1,
@@ -110,6 +122,7 @@ export function purchaseFromMail(mail: Mail): Discovery | undefined {
     Number.isNaN(+when) ? '' : new Date(+when + 330 * 60000).toISOString().slice(0, 10),
     'gmail/' + mail.id,
   );
+  if (found.event === 'Purchase' && /\b(?:refund|return)\b/i.test(subject)) return;
   // Some delivery emails omit prices. Show a single explicit product for review only.
   if (!found.lines.length && (found.event === 'Delivered' || found.event === 'Purchase')) {
     const candidates = rows
@@ -154,17 +167,29 @@ export async function listPurchases(
   progress: (n: number, total: number) => void,
   request = fetch,
 ): Promise<MailPage> {
+  function ensureActive() {
+    if (signal.aborted) throw new MailError('Scan stopped.');
+  }
   async function get(path: string) {
+    ensureActive();
     const response = await request(api + path, {
       headers: { Authorization: 'Bearer ' + token },
       redirect: 'error',
       signal,
     });
+    ensureActive();
     if (!response.ok) {
       let detail = '';
       try {
         const errBody = await response.json();
-        detail = errBody?.error?.message ? String(errBody.error.message).slice(0, 120) : '';
+        // Provider messages may contain email addresses, project IDs and URLs.
+        const message = String(errBody?.error?.message ?? '');
+        if (/Gmail API has not been used in project|accessNotConfigured|SERVICE_DISABLED/i.test(message))
+          detail = 'Gmail API has not been used in project before or is disabled.';
+        else if (/insufficient (?:authentication )?(?:scopes|permissions)/i.test(message))
+          detail = 'Allow Gmail read-only access and retry.';
+        else if (/domainPolicy|admin_policy_enforced|administrator/i.test(message))
+          detail = 'Your Google Workspace administrator may restrict access.';
       } catch {}
       throw new MailError(
         response.status === 401
@@ -176,7 +201,9 @@ export async function listPurchases(
               : `Could not read Gmail (HTTP ${response.status}${detail ? ': ' + detail : ''}).`,
       );
     }
-    return response.json();
+    const body = await response.json();
+    ensureActive();
+    return body;
   }
   const query =
     '{' +
@@ -193,7 +220,7 @@ export async function listPurchases(
   const hits: Discovery[] = [];
   let skipped = 0;
   for (const [index, m] of msgs.entries()) {
-    if (signal.aborted) throw Error();
+    ensureActive();
     progress(index + 1, msgs.length);
     if (!/^[a-z0-9_-]+$/i.test(m.id)) {
       skipped++;

@@ -369,3 +369,174 @@ test('Myntra-style split rows and price-free delivery messages are review only',
   assert.equal(item.lines[0].price, '');
   assert.ok(!item.strong);
 });
+
+// Run the Android scan coordinator with an in-memory account and Gmail transport.
+// The parser, pagination, deduplication and wardrobe grouping are production code.
+const coordinator = require('esbuild').transformSync(
+  require('node:fs').readFileSync(require.resolve('../src/gmailAuth.ts'), 'utf8'),
+  { loader: 'ts', format: 'cjs' },
+).code;
+
+function scanFixture(options = {}) {
+  const calls = [];
+  const controller = new AbortController();
+  const scope = moduleUnderTest.exports.gmailScope;
+  const success = { type: 'success', data: { scopes: [scope] } };
+  const events = (name) => {
+    calls.push(name);
+    if (options.stop === name) controller.abort();
+  };
+  const GoogleSignin = {
+    configure(config) {
+      assert.equal(config.webClientId, 'test-audience');
+    },
+    async signInSilently() {
+      events('silent');
+      if (options.sessionError) throw options.sessionError;
+      if (options.signedOut) return { type: 'noSavedCredentialFound' };
+      return options.permission ? success : { type: 'success', data: { scopes: [] } };
+    },
+    async addScopes(input) {
+      events('grant');
+      assert.deepEqual(input.scopes, ['https://www.googleapis.com/auth/gmail.readonly']);
+      return options.grant || success;
+    },
+    async getTokens() {
+      events('tokens');
+      return { idToken: 'identity', accessToken: 'mail-access' };
+    },
+    async clearCachedAccessToken(token) {
+      assert.equal(token, 'mail-access');
+      events('clear');
+    },
+  };
+  class SyncMessage extends Error {}
+  const vault = {
+    SyncMessage,
+    isLinked: async () => !options.unlinked,
+    googleClientId: async () => 'test-audience',
+    withAccount: (fn) => fn({
+      call: async (action, args) => {
+        assert.equal(action, 'account.link');
+        assert.deepEqual(args, { idToken: 'identity' });
+        events('link');
+        if (options.mismatch) throw new SyncMessage('A different account is linked.');
+      },
+    }),
+  };
+  async function transport(url, init) {
+    assert.equal(init.headers.Authorization, 'Bearer mail-access');
+    assert.equal(init.signal, controller.signal);
+    const u = new URL(url);
+    assert.equal(u.origin, 'https://gmail.googleapis.com');
+    events(u.searchParams.get('format') || 'list');
+    if (options.status) return Response.json({}, { status: options.status });
+    const receipt = mail('Order #IN-888 delivered', 'ajio.com', 'Blue kurta Rs 799\nCotton jeans Rs 950');
+    switch (u.searchParams.get('format')) {
+      case 'metadata': return Response.json({ id: receipt.id, sizeEstimate: 1800 });
+      case 'full': return Response.json(receipt);
+      default: return Response.json({ messages: [{ id: receipt.id }] });
+    }
+  }
+  const injected = {
+    './vault': vault,
+    './gmail': { ...moduleUnderTest.exports, listPurchases: (...args) => listPurchases(...args, transport) },
+    '@react-native-google-signin/google-signin': { GoogleSignin },
+  };
+  const mod = { exports: {} };
+  new Function('module', 'require', coordinator)(mod, (name) => {
+    assert.ok(Object.hasOwn(injected, name));
+    return injected[name];
+  });
+  return { calls, scan: () => mod.exports.scanGoogle('', controller.signal, () => {}) };
+}
+
+test('Gmail stops before token access for unlinked devices and signed-out sessions', async () => {
+  const local = scanFixture({ unlinked: true });
+  await assert.rejects(local.scan(), /First sign in/);
+  assert.deepEqual(local.calls, []);
+  const expired = scanFixture({ signedOut: true });
+  await assert.rejects(expired.scan(), /Sign in to Google again/);
+  assert.deepEqual(expired.calls, ['silent']);
+});
+test('Gmail requires an explicit read-only grant and rejects incomplete grants', async () => {
+  for (const grant of [{ type: 'cancelled' }, { type: 'success', data: { scopes: ['email'] } }]) {
+    const check = scanFixture({ grant });
+    await assert.rejects(check.scan(), /permission was not granted/);
+    assert.deepEqual(check.calls, ['silent', 'grant']);
+  }
+});
+test('Gmail blocks mailbox requests when the backend rejects the selected account', async () => {
+  const check = scanFixture({ permission: true, mismatch: true });
+  await assert.rejects(check.scan(), /different account/);
+  assert.deepEqual(check.calls, ['silent', 'tokens', 'link']);
+});
+test('Gmail clears only expired access tokens and leaves throttling retryable', async () => {
+  for (const [status, pattern] of [[401, /expired/], [403, /read-only/], [429, /busy/]]) {
+    const check = scanFixture({ status, permission: true });
+    await assert.rejects(check.scan(), pattern);
+    assert.deepEqual(check.calls, ['silent', 'tokens', 'link', 'list', ...(status === 401 ? ['clear'] : [])]);
+  }
+});
+test('Gmail consent through wardrobe import and repeat scan never duplicates an order', async () => {
+  const first = scanFixture();
+  const d = fresh(false);
+  const page = await first.scan();
+  assert.deepEqual(first.calls, ['silent', 'grant', 'tokens', 'link', 'list', 'metadata', 'full']);
+  assert.equal(importDeliveries(d, page.hits), 2);
+  assert.deepEqual(d.items.map(wardrobeGroup), ['Tops', 'Bottoms']);
+  const second = scanFixture({ permission: true });
+  assert.equal(importDeliveries(d, (await second.scan()).hits), 0);
+  assert.ok(!second.calls.includes('grant'));
+  assert.equal(d.items.length, 2);
+  assert.equal(d.receipts.length, 1);
+});
+test('Stop scan prevents any later consent prompt, account link or message read', async () => {
+  for (const stop of ['silent', 'grant', 'tokens', 'link', 'list', 'metadata', 'full']) {
+    const check = scanFixture({ stop });
+    await assert.rejects(check.scan(), /Scan stopped/);
+    assert.equal(check.calls.at(-1), stop);
+  }
+});
+
+test('merchant status notices cannot create purchases or confirm future or negated events', () => {
+  for (const subject of [
+    'Refund not processed for order #IN-800',
+    'Refund for order #IN-800 will be credited soon',
+    'Return for order #IN-800 was not picked up',
+    'Your replacement for order #IN-800 is expected to be delivered tomorrow',
+    'Return request declined for order #IN-800',
+    'Refund initiated for order #IN-800',
+    'Your order #IN-800 has not been delivered',
+  ]) {
+    assert.equal(purchaseFromMail(mail(subject, 'myntra.com')), undefined, subject);
+  }
+  for (const [subject, expected] of [
+    ['Refund credited', 'Refund'],
+    ['Return pickup scheduled', 'Return requested'],
+    ['Return picked up', 'Returned'],
+    ['Replacement delivered', 'Replacement received'],
+    ['Exchange initiated', 'Replacement due'],
+  ]) {
+    const hit = purchaseFromMail(mail(subject + ' for order #IN-800', 'myntra.com'));
+    assert.equal(hit.event, expected);
+    assert.equal(hit.reference, 'IN-800');
+    assert.equal(hit.strong, false);
+  }
+});
+
+test('Google error hints do not display account details or credentials', async () => {
+  const privateText = 'tester@example.org Bearer example-secret https://example.org/?token=123';
+  const sdk = scanFixture({ sessionError: { code: 10, message: privateText } });
+  await assert.rejects(sdk.scan(), (e) =>
+    e.message.includes('code 10') && !/tester|example|token/.test(e.message),
+  );
+  const request = async () => Response.json(
+    { error: { message: 'Request had insufficient authentication scopes. ' + privateText } },
+    { status: 403 },
+  );
+  await assert.rejects(
+    listPurchases('test', '', new AbortController().signal, () => {}, request),
+    (e) => /read-only/.test(e.message) && !/tester|example|token/.test(e.message),
+  );
+});

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 const SIZE = 220;
@@ -41,13 +41,13 @@ export function HalftoneSplash({ ready }: { ready: boolean }) {
           toValue: 1.08,
           duration: 450,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(pulse, {
           toValue: 1,
           duration: 450,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ]),
     );
@@ -75,7 +75,7 @@ export function HalftoneSplash({ ready }: { ready: boolean }) {
         toValue: 0,
         duration: reduced ? 120 : 380,
         easing: Easing.out(Easing.ease),
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }).start(() => setGone(true));
     }, delay);
     return () => clearTimeout(timer);
