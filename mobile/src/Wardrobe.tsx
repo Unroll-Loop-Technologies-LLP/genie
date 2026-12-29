@@ -1,4 +1,5 @@
 import { wardrobeOrders } from './purchaseWardrobe';
+import { CalendarSync } from './CalendarSync';
 import { AvatarProvider, useProfile } from './AvatarContext';
 import { ProfileEditor } from './AvatarProfile';
 import { Studio, modes, type Mode } from './Studio';
@@ -47,8 +48,9 @@ export function Events() {
             go('Wardrobe', '', id);
           }}
         />
-        <Copy>Enter events manually. Calendar sync needs provider access.</Copy>
+        <Copy>Enter events manually, or import upcoming events read-only from Google Calendar on Android.</Copy>
       </Card>
+      <CalendarSync />
       {d.events.map((e) => (
         <Card key={e.id}>
           <Row
