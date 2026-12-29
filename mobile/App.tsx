@@ -19,6 +19,7 @@ import { Dock, type Tab } from './src/flow/Dock';
 import { committed, replaceLocal } from './src/autoSync';
 import { loadCollection, saveCollection } from './src/storage';
 import { DeviceLock } from './src/DeviceLock';
+import { HalftoneSplash } from './src/HalftoneSplash';
 import { produce } from 'immer';
 import { s, Tap, Icon } from './src/ui';
 import { Button, Context, type Route, type Page, type Update } from './src/parts';
@@ -360,11 +361,16 @@ export default function App() {
     Mono: require('@expo-google-fonts/source-code-pro/500Medium/SourceCodePro_500Medium.ttf'),
   });
   if (error) return <Text>{error.message}</Text>;
-  return ready ? (
-    <SafeAreaProvider>
-      <DeviceLock>
-        <Inventory />
-      </DeviceLock>
-    </SafeAreaProvider>
-  ) : null;
+  return (
+    <View style={{ flex: 1, backgroundColor: '#FAF9F6' }}>
+      {ready ? (
+        <SafeAreaProvider>
+          <DeviceLock>
+            <Inventory />
+          </DeviceLock>
+        </SafeAreaProvider>
+      ) : null}
+      <HalftoneSplash ready={ready} />
+    </View>
+  );
 }
