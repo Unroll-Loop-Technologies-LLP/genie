@@ -92,7 +92,7 @@ jobs:
           unzip -Z1 Genie.apk | grep -Fx 'assets/index.android.bundle'
           sha256sum Genie.apk > Genie.apk.sha256
           "$tools/apksigner" sign --ks "$store" --ks-type PKCS12 --ks-key-alias genie --ks-pass env:GENIE_PASSWORD --out "$RUNNER_TEMP/Genie-x86_64.apk" "$RUNNER_TEMP/app-x86_64.apk"
-          jarsigner -storetype PKCS12 -keystore "$store" -storepass "$GENIE_PASSWORD" -signedjar Genie.aab "$RUNNER_TEMP/app-release.aab" genie
+          jarsigner -storetype PKCS12 -keystore "$store" -storepass:env GENIE_PASSWORD -signedjar Genie.aab "$RUNNER_TEMP/app-release.aab" genie
           sha256sum Genie.aab > Genie.aab.sha256
           ls -lh Genie.apk Genie.aab
       - name: Test signed APK and verify encrypted sync

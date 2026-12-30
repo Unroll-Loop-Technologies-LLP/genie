@@ -97,10 +97,20 @@ export async function interpretWithByok(
   }
 
   let res: Response;
+  const controller = !signal ? new AbortController() : undefined;
+  const timer = controller ? setTimeout(() => controller.abort(), 15_000) : undefined;
   try {
-    res = await request(url, { method: 'POST', headers, body, signal });
+    res = await request(url, {
+      method: 'POST',
+      headers,
+      body,
+      redirect: 'error',
+      signal: signal ?? controller?.signal,
+    });
   } catch {
     throw new ByokError(`Could not reach ${config.provider}. Use manual search instead.`);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 
   if (!res.ok) {
