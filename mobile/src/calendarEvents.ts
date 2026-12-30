@@ -1,5 +1,6 @@
 // Standalone Google Calendar read-only adapter & event classifier.
-// Uses least-privilege scope: https://www.googleapis.com/auth/calendar.events.readonly
+// Uses read-only scope: https://www.googleapis.com/auth/calendar.events.readonly
+// Evaluate narrower scope https://www.googleapis.com/auth/calendar.events.owned.readonly before production review.
 
 export const calendarEventsScope = 'https://www.googleapis.com/auth/calendar.events.readonly';
 const CALENDAR_API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
@@ -47,6 +48,7 @@ export async function listUpcomingCalendarEvents(
     orderBy: 'startTime',
     timeMin: nowIso,
     maxResults: String(Math.min(50, Math.max(1, maxResults))),
+    fields: 'items(id,summary,location,start,end)',
   });
 
   let res: Response;
