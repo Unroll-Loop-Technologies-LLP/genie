@@ -1,0 +1,70 @@
+name: iOS preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/ios-preview.yml'
+
+concurrency:
+  group: ios-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-simulator:
+    name: Build Genie iOS Simulator
+    runs-on: macos-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      CI: '1'
+      LANG: en_US.UTF-8
+      EXPO_PUBLIC_API_BASE_URL: ${{ vars.EXPO_PUBLIC_API_BASE_URL }}
+      EXPO_PUBLIC_API_PUBLIC_KEY: ${{ vars.EXPO_PUBLIC_API_PUBLIC_KEY }}
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install dependencies and typecheck
+        run: |
+          npm ci
+          npm run typecheck
+      - name: Generate native iOS project
+        run: npx --no-install expo prebuild --platform ios --clean --no-install
+      - name: Install CocoaPods dependencies
+        working-directory: mobile/ios
+        run: pod install --repo-update
+      - name: Build unsigned iOS Simulator app
+        working-directory: mobile/ios
+        run: |
+          workspace=$(ls -d *.xcworkspace | head -n 1)
+          scheme=$(basename "$workspace" .xcworkspace)
+          xcodebuild \
+            -workspace "$workspace" \
+            -scheme "$scheme" \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -derivedDataPath "$RUNNER_TEMP/ios-derived" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            ONLY_ACTIVE_ARCH=NO \
+            build
+          app_path=$(find "$RUNNER_TEMP/ios-derived/Build/Products/Release-iphonesimulator" -maxdepth 1 -name "*.app" | head -n 1)
+          test -n "$app_path"
+          ditto -c -k --sequesterRsrc --keepParent "$app_path" "$GITHUB_WORKSPACE/mobile/Genie-iOS-Simulator.zip"
+          ls -lh "$GITHUB_WORKSPACE/mobile/Genie-iOS-Simulator.zip"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: ios-simulator-app
+          path: mobile/Genie-iOS-Simulator.zip
+          if-no-files-found: error
+          retention-days: 7
