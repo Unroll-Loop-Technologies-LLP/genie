@@ -1,0 +1,63 @@
+name: Wear OS preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'watch-wearos/**'
+      - '.github/workflows/wearos-preview.yml'
+
+concurrency:
+  group: wearos-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wearos:
+    name: Build Genie Wear OS APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Gradle 8.10.2
+        run: |
+          curl -fsSL https://services.gradle.org/distributions/gradle-8.10.2-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-8.10.2/bin" >> "$GITHUB_PATH"
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Build Wear OS release APK
+        working-directory: watch-wearos
+        run: gradle :app:assembleRelease --no-daemon --max-workers=3
+      - name: Sign and verify Wear OS APK
+        env:
+          GENIE_STORE: ${{ secrets.GENIE_SIGNING_STORE }}
+          GENIE_PASSWORD: ${{ secrets.GENIE_SIGNING_PASSWORD }}
+        run: |
+          umask 077
+          store="$RUNNER_TEMP/genie.p12"
+          trap 'rm -f "$store"' EXIT
+          printf '%s' "$GENIE_STORE" | base64 -d > "$store"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" sign --ks "$store" --ks-type PKCS12 --ks-key-alias genie --ks-pass env:GENIE_PASSWORD --out Genie-WearOS.apk watch-wearos/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$tools/apksigner" verify --verbose Genie-WearOS.apk
+          sha256sum Genie-WearOS.apk > Genie-WearOS.apk.sha256
+          ls -lh Genie-WearOS.apk
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: wearos-apk
+          path: |
+            Genie-WearOS.apk
+            Genie-WearOS.apk.sha256
+          if-no-files-found: error
+          retention-days: 7
