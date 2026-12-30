@@ -45,6 +45,9 @@ jobs:
           node -e "const u=new URL(process.env.EXPO_PUBLIC_API_BASE_URL); if(u.protocol!=='https:'||u.origin!==process.env.EXPO_PUBLIC_API_BASE_URL||require('node:crypto').createPublicKey(Buffer.from(process.env.EXPO_PUBLIC_API_PUBLIC_KEY,'base64')).asymmetricKeyDetails.modulusLength!==3072) throw Error('Check Actions variables')"
           npm ci --no-audit
           npm run typecheck
+          npm run test:storage
+          npm run test:intelligence
+          (cd scripts && python3 -B -m unittest test_android_harness)
           npx --no-install expo prebuild --platform android --no-install
           chmod +x android/gradlew
       - name: Install Android build tools and test system
@@ -62,11 +65,16 @@ jobs:
           test -s "$ANDROID_AVD_HOME/genie.avd/config.ini"
           printf 'avd.ini.encoding=UTF-8\npath=%s/genie.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/genie.ini"
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx genie
-      - name: Build standalone release
+      - name: Build standalone release (arm64-v8a APK + x86_64 CI test APK + Play AAB)
         run: |
           cd android
-          ./gradlew :app:assembleRelease --no-daemon --max-workers=3 -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1g"
-      - name: Sign and verify APK
+          ./gradlew :app:assembleRelease --no-daemon --max-workers=3 -PreactNativeArchitectures=arm64-v8a -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1g"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/app-arm64.apk"
+          ./gradlew :app:bundleRelease --no-daemon --max-workers=3 -PreactNativeArchitectures=arm64-v8a,armeabi-v7a -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1g"
+          cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/app-release.aab"
+          ./gradlew :app:assembleRelease --no-daemon --max-workers=3 -PreactNativeArchitectures=x86_64 -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1g"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/app-x86_64.apk"
+      - name: Sign and verify APKs and AAB
         env:
           GENIE_STORE: ${{ secrets.GENIE_SIGNING_STORE }}
           GENIE_PASSWORD: ${{ secrets.GENIE_SIGNING_PASSWORD }}
@@ -76,13 +84,17 @@ jobs:
           trap 'rm -f "$store"' EXIT
           printf '%s' "$GENIE_STORE" | base64 -d > "$store"
           tools="$ANDROID_HOME/build-tools/37.0.0"
-          "$tools/apksigner" sign --ks "$store" --ks-type PKCS12 --ks-key-alias genie --ks-pass env:GENIE_PASSWORD --out Genie.apk android/app/build/outputs/apk/release/app-release.apk
+          "$tools/apksigner" sign --ks "$store" --ks-type PKCS12 --ks-key-alias genie --ks-pass env:GENIE_PASSWORD --out Genie.apk "$RUNNER_TEMP/app-arm64.apk"
           "$tools/apksigner" verify --verbose --print-certs Genie.apk
           "$tools/aapt" dump badging Genie.apk > "$RUNNER_TEMP/badging"
           grep -F "name='com.unrollloop.genie'" "$RUNNER_TEMP/badging"
           ! grep -q application-debuggable "$RUNNER_TEMP/badging" || exit 1
           unzip -Z1 Genie.apk | grep -Fx 'assets/index.android.bundle'
           sha256sum Genie.apk > Genie.apk.sha256
+          "$tools/apksigner" sign --ks "$store" --ks-type PKCS12 --ks-key-alias genie --ks-pass env:GENIE_PASSWORD --out "$RUNNER_TEMP/Genie-x86_64.apk" "$RUNNER_TEMP/app-x86_64.apk"
+          jarsigner -storetype PKCS12 -keystore "$store" -storepass "$GENIE_PASSWORD" -signedjar Genie.aab "$RUNNER_TEMP/app-release.aab" genie
+          sha256sum Genie.aab > Genie.aab.sha256
+          ls -lh Genie.apk Genie.aab
       - name: Test signed APK and verify encrypted sync
         timeout-minutes: 12
         run: |
@@ -98,7 +110,7 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           adb shell input keyevent 82
-          adb install -r Genie.apk
+          adb install -r "$RUNNER_TEMP/Genie-x86_64.apk"
           python3 scripts/check_android.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
@@ -106,6 +118,8 @@ jobs:
           path: |
             mobile/Genie.apk
             mobile/Genie.apk.sha256
+            mobile/Genie.aab
+            mobile/Genie.aab.sha256
           if-no-files-found: error
           retention-days: 7
 
@@ -123,4 +137,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum --check Genie.apk.sha256
-          gh release create "android-preview-${GITHUB_RUN_NUMBER}" Genie.apk Genie.apk.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Genie Android preview #${GITHUB_RUN_NUMBER}" --notes "Android 10 or newer. Install Genie.apk directly. Open Profile → Privacy & backup for optional encrypted sync. Only this installation can read the synced copy. Export a private backup before clearing data or uninstalling. Use sample data during this preview. Email imports, assistant connections and billing remain demos."
+          sha256sum --check Genie.aab.sha256
+          gh release create "android-preview-${GITHUB_RUN_NUMBER}" Genie.apk Genie.apk.sha256 Genie.aab Genie.aab.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Genie Android preview #${GITHUB_RUN_NUMBER}" --notes "Android 10+ (arm64-v8a slim R8-minified APK + Play Store AAB). Install Genie.apk directly. Open Profile → Privacy & backup for optional encrypted sync. Signed self-hosted OTA updates enabled (runtimeVersion 1.0.0)."
