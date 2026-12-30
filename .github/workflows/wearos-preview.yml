@@ -34,8 +34,9 @@ jobs:
           echo "$RUNNER_TEMP/gradle-8.10.2/bin" >> "$GITHUB_PATH"
       - name: Install Android SDK components
         run: |
-          yes | sdkmanager --licenses > /dev/null
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null
+          "$SDKM" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Build Wear OS release APK
         working-directory: watch-wearos
         run: gradle :app:assembleRelease --no-daemon --max-workers=3
