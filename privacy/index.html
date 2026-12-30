@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — Genie</title>
+  <meta name="description" content="Privacy Policy for Genie, a local-first personal inventory assistant by Unroll Loop Technologies LLP, including Google Sign-In, Gmail read-only, Calendar read-only, AI/ML, and retention disclosures.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://genie.unrollloop.com/privacy/">
+  <meta name="theme-color" content="#5037DC">
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/pocket.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/pocket-32.png">
+  <style>
+    :root {
+      --bg: #FAF9F6;
+      --surface: #FFFFFF;
+      --lilac: #EFEDFF;
+      --ink: #1B1731;
+      --muted: #463F66;
+      --iris: #5037DC;
+      --border: rgba(80, 55, 220, 0.16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16.5px/1.68 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(250, 249, 246, 0.92);
+    }
+    .wrap { max-width: 46rem; margin: 0 auto; }
+    header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    header a { color: var(--iris); font-weight: 700; text-decoration: none; font-size: 0.95rem; }
+    header img { display: block; height: 28px; width: auto; }
+    main { max-width: 46rem; margin: 0 auto; padding: 40px 24px 72px; }
+    h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.15; letter-spacing: -0.025em; margin: 0 0 10px; }
+    h2 { margin: 34px 0 10px; font-size: 1.28rem; line-height: 1.3; color: var(--ink); }
+    p, li { color: var(--muted); overflow-wrap: anywhere; }
+    ul { padding-left: 1.25rem; }
+    li { margin-bottom: 7px; }
+    a { color: var(--iris); overflow-wrap: anywhere; }
+    code {
+      font-size: 0.88em;
+      background: var(--lilac);
+      color: var(--ink);
+      padding: 2px 6px;
+      border-radius: 6px;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+    }
+    .meta { font-size: 0.9rem; color: var(--muted); margin: 0 0 18px; }
+    .subnav { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 0 0 24px; font-size: 0.9rem; font-weight: 600; }
+    .callout {
+      padding: 16px 20px;
+      border-radius: 14px;
+      background: var(--lilac);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      margin: 18px 0 26px;
+    }
+    .callout strong { color: var(--ink); }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 24px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a href="https://genie.unrollloop.com/"><img src="../assets/logos/pocket-colour.svg" alt="Genie" width="98" height="27"></a>
+      <a href="https://genie.unrollloop.com/">&larr; Back to Genie</a>
+    </div>
+  </header>
+
+  <main>
+    <h1>Privacy Policy</h1>
+    <p class="meta">Effective date: 30 December 2026 &middot; Operator: <strong>Unroll Loop Technologies LLP</strong> (Bengaluru, India)</p>
+
+    <nav class="subnav" aria-label="Related policy pages">
+      <a href="/security/">Security &amp; AI Disclosures</a>
+      <a href="/delete-account/">Delete Account &amp; Data</a>
+      <a href="/terms/">Terms of Service</a>
+    </nav>
+
+    <div class="callout">
+      <strong>Local-first by default:</strong> You can use Genie to organise your belongings, wardrobe, pantry, and trips completely on your device without linking Google or enabling cloud sync.
+    </div>
+
+    <h2>1. What stays on your device</h2>
+    <p>Your collection includes the items, photos, purchase history, spaces, packing lists, and preferences you add. On Android, Genie stores this in an encrypted local database (SQLCipher) with keys kept in SecureStore and optional OS App Lock. Cropped portrait images used for local wardrobe previews stay in memory and are excluded from inventory backups and sync.</p>
+
+    <h2>2. Signing in with Google (optional)</h2>
+    <p>If you choose to sign in, Genie sends a Google identity token to its API service solely to verify your identity and associate your Google account identifier with your installation for optional account backup and recovery. Sign-in alone does <strong>not</strong> grant access to your Gmail or Calendar.</p>
+
+    <h2>3. Finding purchases in Gmail (optional, read-only)</h2>
+    <p>Genie requests the read-only scope <code>https://www.googleapis.com/auth/gmail.readonly</code> only when you choose to scan Gmail for purchases.</p>
+    <ul>
+      <li>When you tap <strong>Scan Gmail</strong> (or enable optional background purchase discovery), requests go <strong>directly from your phone to Google</strong>. Genie searches messages from supported merchants for order confirmations, deliveries, invoices, warranties, returns, and refunds.</li>
+      <li>It checks up to 15 matches per page and reads eligible headers and bodies on your phone.</li>
+      <li>Genie skips messages without a size estimate or larger than 2 MB by default. If you explicitly opt in to <strong>PDF invoice extraction</strong>, Genie inspects up to 3 PDF invoice attachments (up to 10 MB each, 14 MB message cap) locally on your device to extract line items and warranties.</li>
+      <li>If you opt in to <strong>merchant product images</strong>, Genie loads only single-line item thumbnails from an allowlist of approved HTTPS merchant CDNs (stripping query strings, cookies, and tracking pixels).</li>
+      <li>If you opt in to <strong>background purchase discovery</strong>, your device may schedule periodic background checks (approximately every 6 hours, subject to OS battery and network rules) using your saved local checkpoint. You can turn this off anytime.</li>
+      <li>Extracted purchase details (message reference, merchant, date, order reference, item name, quantity, price, and order status) are saved locally to present purchases, prevent duplicates, group clothing into Wardrobe, and reconcile returns or replacements. <strong>If you enable encrypted sync or account backup, those extracted purchase records are included in your client-side encrypted cloud copies.</strong></li>
+      <li>Genie does <strong>not</strong> upload full email bodies, PDF attachments, or Gmail access tokens to its servers or to any AI model during a scan.</li>
+    </ul>
+
+    <h2>3b. Optional Outlook integration (Microsoft Graph, read-only)</h2>
+    <p>When configured and explicitly connected by you, Genie supports read-only Microsoft Outlook purchase discovery via Microsoft Graph (<code>Mail.Read</code>). Requests go <strong>directly from your phone to Microsoft</strong>, check supported merchant order messages, and follow the same local-only parsing rules — no email bodies or Outlook access tokens are uploaded to Genie's servers or AI models.</p>
+
+    <h2>4. Google Calendar access (optional, read-only)</h2>
+    <p>If you connect Calendar from Wardrobe, Genie requests the read-only scope <code>https://www.googleapis.com/auth/calendar.events.owned.readonly</code> (your owned calendars only — shared or invited calendars are not requested). Requests go <strong>directly from your phone to Google</strong>.</p>
+    <ul>
+      <li>Genie reads upcoming <strong>event identifiers, titles, start and end dates, and event locations</strong>, and locally derives <strong>occasion classifications</strong> (such as Work, Wedding, Party, Casual) and <strong>trip classifications</strong>.</li>
+      <li>Only events you explicitly import into your Wardrobe or Trips are saved locally (and included in encrypted sync or backup if you enable them).</li>
+      <li>Genie never creates, edits, or deletes calendar events. Manual trip and outfit planning works fully without connecting Calendar.</li>
+    </ul>
+
+    <h2>5. Google API Limited Use &amp; AI/ML commitments</h2>
+    <p>Genie's use and transfer of information received from Google APIs to any other app will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+    <ul>
+      <li>Genie does <strong>not</strong> use raw, derived, aggregated, or anonymised Google Workspace user data to train, develop, or improve general-purpose AI or machine learning models.</li>
+      <li>Genie does <strong>not</strong> sell Google user data or use it for advertising, profiling for advertising, credit scoring, or lending decisions.</li>
+      <li>Personnel access to Google user data is restricted to circumstances permitted under Google's Limited Use requirements.</li>
+      <li>See our full <a href="/security/">Security, Encryption &amp; AI Disclosures</a> for details on optional Cloudflare Workers AI processing.</li>
+    </ul>
+
+    <h2>6. Cloud features and API communication</h2>
+    <ul>
+      <li><strong>Direct to Google:</strong> Google Sign-In, Gmail read-only, and Calendar read-only API requests go directly between your device and Google.</li>
+      <li><strong>Genie API via Cloudflare:</strong> Optional encrypted sync, account backups, device authentication, and optional AI search interpretation use Cloudflare at <code>genie-api.unrollloop.com</code>.</li>
+      <li><strong>Client-side encryption:</strong> When you enable sync or account backup, Genie encrypts your inventory on your device with AES-256-GCM before upload.</li>
+      <li><strong>Optional AI search:</strong> When you explicitly ask for cloud AI assistance, only your question text is sent to Cloudflare Workers AI to suggest a short search term. Genie does not automatically include Gmail messages, Calendar events, inventory records, or purchase histories in AI prompts. Cloudflare confirms that Workers AI customer content is not used for model training (<a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" target="_blank" rel="noopener noreferrer">Cloudflare AI data policy</a>).</li>
+    </ul>
+
+    <h2>7. Retention, choices, and deletion</h2>
+    <ul>
+      <li><strong>Local device records:</strong> Persist on your phone until you delete them, clear app storage, or uninstall Genie.</li>
+      <li><strong>Encrypted synced copies &amp; account backups:</strong> Persist until you remove them in <strong>Profile &rarr; Privacy &amp; backup</strong>. Follow the exact removal order in <a href="/delete-account/">Delete Account &amp; Data</a> (remove account backup before removing device sync).</li>
+      <li><strong>Google account identifiers:</strong> Disconnecting Google unlinks <em>this</em> device's association. If other linked devices or a separate account backup remain, remove those first in the app or email <a href="mailto:genie@e.unrollloop.com">genie@e.unrollloop.com</a> for full permanent purge.</li>
+      <li><strong>Operational metadata &amp; logging:</strong> Persistent Workers Observability logs are disabled in production (<code>observability.enabled = false</code>). Rate-limit counters use 60-second ephemeral windows, and replay-protection nonces expire 120 seconds after the request timestamp (pruned in batches during subsequent requests). AI usage counters and revoked device metadata records do not currently have automatic expiry and are retained until manually purged via email request.</li>
+      <li><strong>Revoking Google permissions:</strong> You can revoke access anytime in your <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google Account connections</a>. Per Google's OAuth documentation, revocation propagation may take time. Revocation does not delete records already saved locally on your phone or exported files.</li>
+      <li><strong>Email deletion requests:</strong> Verified requests sent to <a href="mailto:genie@e.unrollloop.com">genie@e.unrollloop.com</a> are processed as promptly as possible (target: within 30 days).</li>
+    </ul>
+
+    <h2>8. Website waitlist</h2>
+    <p>Early-access waitlist requests on <code>genie.unrollloop.com</code> currently open your email app to send a request directly to <a href="mailto:genie@e.unrollloop.com">genie@e.unrollloop.com</a>. This static website does not submit or store waitlist emails automatically.</p>
+
+    <h2>9. Contact &amp; support</h2>
+    <p>For questions about privacy, data retention, or deletion requests, email <a href="mailto:genie@e.unrollloop.com">genie@e.unrollloop.com</a>. Never send passwords, OTPs, or recovery keys.</p>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>&copy; 2026 Unroll Loop Technologies LLP &middot; Bengaluru, India</span>
+      <span><a href="/terms/">Terms</a> &middot; <a href="/security/">Security</a> &middot; <a href="/delete-account/">Delete Account</a></span>
+    </div>
+  </footer>
+</body>
+</html>

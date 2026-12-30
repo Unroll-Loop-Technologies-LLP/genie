@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 100 100"><title>Genie</title>
+<style>
+.blink{transform-origin:49px 44px;animation:blink 4000ms cubic-bezier(.38,0,.2,1) infinite}
+@keyframes blink{0%{transform:scaleY(1);opacity:1}
+14.5%{transform:scaleY(1);opacity:1}
+16.125%{transform:scaleY(.105);opacity:1}
+18.475%{transform:scaleY(1);opacity:1}
+58.75%{transform:scaleY(1);opacity:1}
+60.5%{transform:scaleY(.105);opacity:1}
+62.75%{transform:scaleY(1);opacity:1}
+100%{transform:scaleY(1);opacity:1}}
+.peek{transform-origin:49px 44px;animation:peek 4000ms cubic-bezier(.38,0,.2,1) infinite}
+@keyframes peek{0%{transform:translate(0px,0px) rotate(0deg) scale(1);opacity:1}
+16%{transform:translate(0px,0px) rotate(0deg) scale(1);opacity:1}
+22.75%{transform:translate(4px,-1px) rotate(0deg) scale(1);opacity:1}
+36.5%{transform:translate(4px,-1px) rotate(0deg) scale(1);opacity:1}
+43.25%{transform:translate(0px,0px) rotate(0deg) scale(1);opacity:1}
+100%{transform:translate(0px,0px) rotate(0deg) scale(1);opacity:1}}
+.rise{transform-origin:50px 60px;animation:rise 4000ms cubic-bezier(.38,0,.2,1) infinite}
+@keyframes rise{0%{transform:translate(0px,0px) rotate(0deg) scale(1);opacity:1}
+7.75%{transform:translate(0px,3px) rotate(-3deg) scale(1);opacity:1}
+14%{transform:translate(0px,-4px) rotate(2deg) scale(1);opacity:1}
+20.5%{transform:translate(0px,0px) rotate(0deg) scale(1);opacity:1}
+35%{transform:translate(1px,-1px) rotate(3deg) scale(1);opacity:1}
+45%{transform:translate(0px,0px) rotate(0deg) scale(1);opacity:1}
+76.75%{transform:translate(0px,0px) rotate(0deg) scale(1);opacity:1}
+87.25%{transform:translate(0px,6px) rotate(-4deg) scale(1);opacity:1}
+93.75%{transform:translate(0px,-2px) rotate(1deg) scale(1);opacity:1}
+100%{transform:translate(0px,0px) rotate(0deg) scale(1);opacity:1}}
+.twinkle{transform-origin:83px 20px;animation:twinkle 4000ms cubic-bezier(.38,0,.2,1) infinite}
+@keyframes twinkle{0%{transform:translate(0px,0px) rotate(0deg) scale(1);opacity:1}
+10.5%{transform:translate(0px,0px) rotate(-22deg) scale(0.66);opacity:1}
+19%{transform:translate(0px,0px) rotate(90deg) scale(1.15);opacity:1}
+24.75%{transform:translate(0px,0px) rotate(90deg) scale(1);opacity:1}
+51.5%{transform:translate(0px,0px) rotate(90deg) scale(1);opacity:1}
+61.5%{transform:translate(0px,0px) rotate(180deg) scale(0.78);opacity:1}
+69.75%{transform:translate(0px,0px) rotate(270deg) scale(1);opacity:1}
+90.25%{transform:translate(0px,0px) rotate(270deg) scale(1);opacity:1}
+100%{transform:translate(0px,0px) rotate(360deg) scale(1);opacity:1}}
+.pocket{transform-origin:50px 74px;animation:pocket 4000ms cubic-bezier(.38,0,.2,1) infinite}
+@keyframes pocket{0%{transform:translate(0px,0px) rotate(0deg) scale(1);opacity:1}
+11.5%{transform:translate(0px,-2px) rotate(0deg) scale(1);opacity:1}
+28.75%{transform:translate(0px,0px) rotate(0deg) scale(1);opacity:1}
+68.5%{transform:translate(0px,0px) rotate(0deg) scale(1);opacity:1}
+87.5%{transform:translate(0px,1px) rotate(0deg) scale(1);opacity:1}
+100%{transform:translate(0px,0px) rotate(0deg) scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){g{animation:none!important}.flying{display:none}}</style>
+<defs><clipPath id="rim"><path d="M0 -20H100V47L50 66L0 47Z"/></clipPath><mask id="eyes" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="white"/><g class="peek"><g class="blink"><rect x="34" y="35.9" rx="4.1" width="8.2" height="16.2"/><rect x="56" y="35.9" rx="4.1" width="8.2" height="16.2"/></g></g></mask></defs><g class="pocket"><g clip-path="url(#rim)"><g class="rise"><path fill="#5037DC" fill-rule="evenodd" d="M15 52C15 35 27 23 44 21C53 20 60 16 64 9C65 7 68 8 68 10C69 15 67 21 64 25C77 30 85 40 85 53L50 66Z" mask="url(#eyes)"/></g></g><path fill="#FFD15C" d="M10 59Q10 56 13 57L50 71L87 57Q90 56 90 59L87 79Q86 83 82 84L54 95Q50 97 46 95L18 84Q14 83 13 79Z"/><path fill="#FFAA37" d="M50 71L87 57Q90 56 90 59L87 79Q86 83 82 84L54 95Q52 96 50 96Z"/><g class="twinkle"><path fill="#FFD15C" transform="translate(83 20) scale(1.1)" d="M-1-9Q0-11 1-9C2-4 4-2 9-1Q11 0 9 1C4 2 2 4 1 9Q0 11-1 9C-2 4-4 2-9 1Q-11 0-9-1C-4-2-2-4-1-9Z"/></g></g></svg>
