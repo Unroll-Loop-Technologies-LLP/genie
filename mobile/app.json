@@ -3,6 +3,18 @@
     "name": "Genie",
     "slug": "genie-inventory",
     "version": "0.1.0",
+    "runtimeVersion": "1.0.0",
+    "updates": {
+      "enabled": true,
+      "url": "https://genie-api.unrollloop.com/api/v1/ota/manifest",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 3000,
+      "codeSigningCertificate": "./certs/ota-public.pem",
+      "codeSigningMetadata": {
+        "keyid": "genie-ota-v1",
+        "alg": "rsa-v1_5-sha256"
+      }
+    },
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
     "splash": {
