@@ -67,6 +67,12 @@ def find(label, tap=False, scroll=False, seconds=55):
             in_app = True
             for attr in ('content-desc', 'text'):
                 value = node.get(attr, '')
+                if label == 'Profile' and tap and value in ('Skip', 'Skip →'):
+                    point = centre(node)
+                    if point:
+                        adb('shell', 'input', 'tap', *point)
+                        print('Dismissed onboarding', flush=True)
+                        break
                 if label == value or (not tap and label in value):
                     if tap:
                         point = centre(node)

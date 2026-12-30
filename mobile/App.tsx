@@ -20,6 +20,7 @@ import { committed, replaceLocal } from './src/autoSync';
 import { loadCollection, saveCollection } from './src/storage';
 import { DeviceLock } from './src/DeviceLock';
 import { HalftoneSplash } from './src/HalftoneSplash';
+import { OnboardingStory } from './src/OnboardingStory';
 import { produce } from 'immer';
 import { s, Tap, Icon } from './src/ui';
 import { Button, Context, type Route, type Page, type Update } from './src/parts';
@@ -383,6 +384,7 @@ export default function App() {
         <SafeAreaProvider>
           <DeviceLock onState={setLockState}>
             <Inventory onReady={() => setDataReady(true)} />
+            <OnboardingStory ready={splashReady && !lockState.needsUnlock} />
           </DeviceLock>
         </SafeAreaProvider>
       ) : null}
