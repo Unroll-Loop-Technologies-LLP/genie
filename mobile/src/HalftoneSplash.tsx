@@ -69,15 +69,14 @@ export function HalftoneSplash({ ready }: { ready: boolean }) {
 
   useEffect(() => {
     if (!ready) return;
-    const delay = reduced ? 120 : 950;
     const timer = setTimeout(() => {
       Animated.timing(fade, {
         toValue: 0,
-        duration: reduced ? 120 : 380,
+        duration: reduced ? 80 : 220,
         easing: Easing.out(Easing.ease),
         useNativeDriver: Platform.OS !== 'web',
       }).start(() => setGone(true));
-    }, delay);
+    }, 0);
     return () => clearTimeout(timer);
   }, [ready, reduced, fade]);
 
@@ -85,7 +84,7 @@ export function HalftoneSplash({ ready }: { ready: boolean }) {
 
   return (
     <Animated.View
-      pointerEvents={ready ? 'none' : 'auto'}
+      pointerEvents="none"
       accessibilityLabel="Loading Genie"
       style={[styles.overlay, { opacity: fade }]}
     >
