@@ -60,7 +60,7 @@ export function CalendarSync() {
     <Card>
       <Heading>Google Calendar</Heading>
       <Copy>
-        Uses read-only permission (calendar.events.readonly) to suggest outfits and packing lists
+        Uses read-only permission (calendar.events.owned.readonly) to suggest outfits and packing lists
         for upcoming events. Nothing is added without your tap.
       </Copy>
       {!!message && <Copy>{message}</Copy>}

@@ -253,7 +253,7 @@ export async function syncVault(
       if (version !== state.version) throw new SyncConflict('Review the newer copy before removing it.');
       if (head) await call('object.delete', { id: state.root, version });
       if (previous) await erase(previous.blocks);
-      await call('device.revoke', {});
+      await call('account.softDelete', {});
       await AsyncStorage.removeItem(stateKey);
       await clearRecoveryKey();
 

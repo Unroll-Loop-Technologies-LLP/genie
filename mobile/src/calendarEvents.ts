@@ -1,8 +1,7 @@
 // Standalone Google Calendar read-only adapter & event classifier.
-// Uses read-only scope: https://www.googleapis.com/auth/calendar.events.readonly
-// Evaluate narrower scope https://www.googleapis.com/auth/calendar.events.owned.readonly before production review.
+// Uses narrower read-only scope (owned calendars only): https://www.googleapis.com/auth/calendar.events.owned.readonly
 
-export const calendarEventsScope = 'https://www.googleapis.com/auth/calendar.events.readonly';
+export const calendarEventsScope = 'https://www.googleapis.com/auth/calendar.events.owned.readonly';
 const CALENDAR_API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
 
 export type OccasionTag = 'Wedding' | 'Trip' | 'Work' | 'Party' | 'Casual';

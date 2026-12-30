@@ -296,7 +296,7 @@ export function OnboardingStory({ ready }: { ready: boolean }) {
                 </Text>
                 <Text style={styles.bullet}>
                   • <Text style={styles.bold}>Read-only only:</Text> Uses
-                  `calendar.events.readonly` — Genie never creates, edits, or deletes your events.
+                  `calendar.events.owned.readonly` — Genie never creates, edits, or deletes your events.
                 </Text>
                 <Text style={styles.bullet}>
                   • <Text style={styles.bold}>Connect only if you want:</Text> Manual trip and
