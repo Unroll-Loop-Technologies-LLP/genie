@@ -108,7 +108,10 @@ export function OnboardingStory({ ready }: { ready: boolean }) {
   const go = (next: number) => setBeat(Math.max(0, Math.min(TOTAL_BEATS - 1, next)));
 
   return (
-    <Animated.View style={[styles.overlay, { opacity: fade }]}>
+    <Animated.View
+      accessibilityViewIsModal
+      style={[styles.overlay, { opacity: fade }]}
+    >
       <LinearGradient
         colors={['#FAF9F6', '#EFEDFF', '#FAF9F6']}
         start={{ x: 0, y: 0 }}

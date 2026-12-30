@@ -3,7 +3,7 @@ import { LanguageSetting } from './Language';
 import { LockSettings } from './DeviceLock';
 import { Recovery } from './Recovery';
 import { useState } from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, Linking } from 'react-native';
 import { addOnce, date, fresh, lower, owned, reminders, type Data } from './model';
 import { Button, Chip, Card, Copy, Choices, Header, Heading, Field, Items, useGenie } from './parts';
 import { Badge, c, s, Section, Row } from './ui';
@@ -368,11 +368,18 @@ export function Privacy() {
       <Card>
         <Heading>Connections</Heading>
         <Copy>
-          Gmail discovery is opt-in under Purchases on Android. Outlook and calendar are disconnected.
-          The camera and photo picker request access when you use them.
+          Gmail purchase scanning and Calendar event planning are opt-in and read-only on Android.
+          Outlook is not connected yet. The camera and photo picker request access when you use them.
         </Copy>
         <Button quiet title="Import purchases" run={() => go('Import')} />
         <Button quiet title="Review assistant previews" run={() => go('Assistants')} />
+        <Button
+          quiet
+          title="Delete Account & Data"
+          run={() => {
+            Linking.openURL('https://genie.unrollloop.com/delete-account/').catch(() => {});
+          }}
+        />
       </Card>
       <Card>
         <Heading>Replace local data</Heading>

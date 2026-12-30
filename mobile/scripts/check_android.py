@@ -61,18 +61,28 @@ def find(label, tap=False, scroll=False, seconds=55):
                 launch()
             continue
         in_app = False
+        if label == 'Profile' and tap:
+            skip_point = None
+            for node in tree.iter('node'):
+                if node.get('package') != PACKAGE:
+                    continue
+                in_app = True
+                for attr in ('content-desc', 'text'):
+                    if node.get(attr, '') in ('Skip', 'Skip →'):
+                        skip_point = centre(node)
+                        break
+                if skip_point:
+                    break
+            if skip_point:
+                adb('shell', 'input', 'tap', *skip_point)
+                print('Dismissed onboarding', flush=True)
+                continue
         for node in tree.iter('node'):
             if node.get('package') != PACKAGE:
                 continue
             in_app = True
             for attr in ('content-desc', 'text'):
                 value = node.get(attr, '')
-                if label == 'Profile' and tap and value in ('Skip', 'Skip →'):
-                    point = centre(node)
-                    if point:
-                        adb('shell', 'input', 'tap', *point)
-                        print('Dismissed onboarding', flush=True)
-                        break
                 if label == value or (not tap and label in value):
                     if tap:
                         point = centre(node)
